@@ -7,7 +7,7 @@ import { addEnemy } from '../src/waves.js';
 const base=process.env.GAME_URL||'http://127.0.0.1:4287';
 const output=process.env.CAPTURE_DIR||'test-results';
 await mkdir(output,{recursive:true});
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--disable-gpu']});
 const errors=[];
 async function open(context){
   const page=await context.newPage();

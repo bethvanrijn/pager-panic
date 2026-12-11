@@ -1,0 +1,29 @@
+// Anonymous production smoke test. Uses real frame time and the public interface.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+const url=process.argv[2]||'https://pager-panic.vercel.app';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--disable-gpu']});
+try{
+  for(const phone of [false,true]){
+    const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1365,height:900},hasTouch:phone,isMobile:phone});
+    const p=await context.newPage(),errors=[];
+    p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+    assert.ok((await p.goto(url)).ok());await p.getByRole('button',{name:'Start shift',exact:true}).click();
+    await p.waitForFunction(()=>Number(document.querySelector('#crew').textContent)>=5,null,{timeout:15000,polling:100});
+    if(phone){
+      const cdp=await context.newCDPSession(p);
+      const b=await p.locator('canvas').boundingBox(),y=b.y+b.height*.72;
+      for(const [type,x] of [['touchStart',190],['touchMove',80],['touchEnd',80]])
+        await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+      await p.locator('.hud button').tap();
+    }else{
+      await p.keyboard.down('ArrowLeft');await p.waitForTimeout(300);await p.keyboard.up('ArrowLeft');await p.keyboard.press('p');
+    }
+    await p.getByRole('button',{name:'Resume'}).waitFor({timeout:4000});await p.getByRole('button',{name:'Resume'}).click();
+    assert.ok((await p.locator('#score').innerText())!=='000000');
+    const resources=await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/art/')).length);
+    assert.ok(resources>=9);assert.deepEqual(errors,[]);console.log(phone?'Mobile touch':'Desktop keyboard','opened the first crate and resumed on',url);
+    await context.close();
+  }
+} finally {await browser.close();}
+

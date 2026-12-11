@@ -88,6 +88,12 @@ function pause(){
   else{$('#modal-screen').hidden=true;$('#cabinet-status').textContent='Shift live';$('#game').focus({preventScroll:true});}
 }
 function away(){if(run&&!paused&&['playing','clear'].includes(run.phase)&&!dialog.open)pause();}
+// Mobile browsers can suppress a synthesized click immediately after an aisle drag.
+const pauseButton=$('.hud button');
+pauseButton.addEventListener('touchend',e=>{
+  const touch=e.changedTouches[0],at=document.elementFromPoint(touch.clientX,touch.clientY);
+  if(at&&pauseButton.contains(at)){e.preventDefault();pauseButton.click();}
+},{passive:false});
 const resetInput=bindInput($('#game'),renderer,{active,inRun,start,pause,mute,away});
 function syncHud(){
   if(!run)return;const g=run;

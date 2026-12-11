@@ -13,3 +13,6 @@ canvas{touch-action:none;display:block;outline:0!important}.hud{position:absolut
 @media(max-height:480px) and (orientation:landscape){.expanded .top-rail,:fullscreen .top-rail{display:none}.expanded .bottom-rail,:fullscreen .bottom-rail{height:29px}.receipt>img{width:32px;height:32px}.receipt h2{font-size:24px}.receipt{padding:8px 17px}.screen{min-height:0}.hud{padding:4px 12px}#bossbar{top:43px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 
+button,a{touch-action:manipulation}
+@media(min-width:801px){.notice{top:auto;bottom:14px;left:16px;transform:none;text-align:left;border-left:3px solid var(--gold);padding:8px 12px;max-width:24%;white-space:normal}.notice b{font-size:17px}}
+@media(max-width:800px){.notice{top:auto;bottom:4px;padding:5px 10px}.notice b{font-size:15px}.notice small{font-size:8px}}
