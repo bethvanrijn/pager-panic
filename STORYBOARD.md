@@ -1,0 +1,14 @@
+# Pager Panic • exposure sheet
+
+![Eight panels showing the escalating night shift](docs/art/storyboard.png)
+
+| Frame | Staging and action | Player beat |
+| --- | --- | --- |
+| 01 · Paged | One amber cap at the clock. Two red shapes crest the office aisle. | Move toward the first crate. |
+| 02 · First response | Negative space around three people. A short line of shots carves a path. | Discover that standing underneath a target aims at it. |
+| 03 · All hands | A gold crate splits. Mint figures fill spaces left and right. | Hear the rising pager arpeggio and see a wider volley. |
+| 04 · Machine help | The rack lights turn cyan. Winged CRT agents join the humans. | Choose automated firepower over an integrity refill. |
+| 05 · Rush hour | Interleaved crimson columns leave a narrow corridor. | Choose between stopping a breach and losing a recruit. |
+| 06 · Escalated | An angry office machine fills the top third. Its prospective stamp appears on the floor. | Leave the painted lane, then aim back at the boss. |
+| 07 · Fully booked | A halo rises above the orbital calendar. Dozens of tiny defenders face it at dawn. | Stack piercing volleys and seek a safe lane. |
+| 08 · Shift receipt | On success the clock shows dawn. On loss its face goes dark. The shift report offers replay. | Keep the crew for overtime or start over for a better score. |
