@@ -1,125 +1,314 @@
-// Keep the video element attached to the cabinet for the life of the page.
-// The title button makes the first play() call inside its own tap handler.
-const screen = document.querySelector("#film-screen");
-const video = document.querySelector("#intro-film");
-const feedback = screen.querySelector(".film-feedback");
-const status = document.querySelector("#film-status");
-const retry = document.querySelector("#film-retry");
-const compact = "/media/intro-inline.mp4";
-const master = "/media/intro.mp4";
+// Each WebP is one second of the MP4 master, arranged as four by three frames.
+// The visual clock runs independently of permissions or hardware for media playback.
+const fps = 12;
+const columns = 4;
+const media = "/media/frames/";
+const clock = (seconds) => "0:" + String(Math.floor(seconds)).padStart(2, "0");
 
-let session;
-let objectURL;
-let watchdog;
-
-function message(text = "", action = "", callback = null) {
-  status.textContent = text;
-  retry.textContent = action;
-  retry.hidden = !action;
-  retry.onclick = callback;
-  feedback.hidden = !text && !action;
+function loadCaptions() {
+  const seconds = (timestamp) =>
+    timestamp.split(":").reduce((n, part) => 60 * n + Number(part), 0);
+  return fetch("/media/intro.vtt")
+    .then((r) => {
+      if (!r.ok) throw new Error("Captions unavailable");
+      return r.text();
+    })
+    .then((text) =>
+      text
+        .trim()
+        .split(/\r?\n\r?\n/)
+        .slice(1)
+        .map((block) => {
+          const [timing, ...lines] = block.split(/\r?\n/);
+          const [start, end] = timing.split(" --> ").map(seconds);
+          return { start, end, text: lines.join("\n") };
+        }),
+    );
 }
 
-function play() {
-  const current = session;
-  const source = video.src;
-  if (!current || document.hidden || document.querySelector("dialog[open]"))
-    return;
-  message();
-  clearTimeout(watchdog);
-  const startTime = video.currentTime;
-  watchdog = setTimeout(() => {
-    if (current !== session || video.currentTime > startTime + 0.05) return;
-    if (objectURL) message("", "Play film", play);
-    else message("Still loading the film.", "Try another way", bufferMaster);
-  }, 7000);
-  video.play().catch((error) => {
+export function createIntro(audio, onEnd, onMute) {
+  const screen = document.querySelector("#film-screen");
+  const canvas = screen.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const poster = screen.querySelector("#film-poster");
+  const feedback = screen.querySelector(".film-feedback");
+  const status = screen.querySelector("#film-status");
+  const retry = screen.querySelector("#film-retry");
+  const toggle = screen.querySelector("#film-toggle");
+  const sound = screen.querySelector("#film-sound");
+  const slider = screen.querySelector("#film-position");
+  const time = screen.querySelector("#film-time");
+  const cc = screen.querySelector("#film-cc");
+  const caption = screen.querySelector("#film-caption");
+  const duration = Number(slider.max);
+
+  const sheets = new Map();
+  let position = 0,
+    started = null,
+    playing = false,
+    raf = 0;
+  let portrait = false;
+  let displayed = -1,
+    wanted = -1;
+  let withSound = false,
+    score = null,
+    pendingScore = null,
+    voice = null;
+  let cues = null,
+    captionsOn = false;
+
+  function now(t = performance.now()) {
+    return Math.min(
+      duration,
+      position + (started === null ? 0 : (t - started) / 1000),
+    );
+  }
+  function stopSound() {
+    if (voice) {
+      voice.stop();
+      voice.disconnect();
+      voice = null;
+    }
+  }
+  function playSound() {
     if (
-      current !== session ||
-      source !== video.src ||
-      error.name === "AbortError"
+      !withSound ||
+      !score ||
+      voice ||
+      started === null ||
+      audio.ctx?.state !== "running"
     )
       return;
-    clearTimeout(watchdog);
-    if (error.name === "NotAllowedError") {
-      message("", "Play film", play);
-    } else {
-      recover();
+    const offset = now();
+    if (offset >= score.duration) return;
+    voice = audio.ctx.createBufferSource();
+    voice.buffer = score;
+    voice.connect(audio.master);
+    voice.start(0, offset);
+  }
+  function prepareSound() {
+    audio.unlock();
+    if (audio.ctx && !score && !pendingScore) {
+      pendingScore = fetch(media + "score.wav")
+        .then((r) => {
+          if (!r.ok) throw new Error("Score unavailable");
+          return r.arrayBuffer();
+        })
+        .then((bytes) => audio.ctx.decodeAudioData(bytes))
+        .then((buffer) => {
+          score = buffer;
+          playSound();
+        })
+        .catch(() => {
+          /* The visual clock is independent of the soundtrack. */
+        })
+        .finally(() => {
+          pendingScore = null;
+        });
     }
+    playSound();
+  }
+  function soundLabel() {
+    sound.textContent = withSound ? "Sound on" : "Sound off";
+    sound.setAttribute("aria-pressed", String(withSound));
+  }
+  function freeze(t) {
+    position = now(t);
+    started = null;
+    stopSound();
+  }
+  function schedule() {
+    if (screen.open && !raf) raf = requestAnimationFrame(paint);
+  }
+  function loadSheet(index) {
+    if (index >= duration || sheets.has(index)) return;
+    const image = new Image();
+    image.fetchPriority = index === wanted ? "high" : "low";
+    const entry = { image, ready: false, failed: false };
+    sheets.set(index, entry);
+    image.onload = () => {
+      entry.ready = true;
+      if (wanted === index) schedule();
+    };
+    image.onerror = () => {
+      entry.failed = true;
+      if (wanted === index) schedule();
+    };
+    image.src =
+      media +
+      (portrait ? "portrait/" : "") +
+      "scene-" +
+      String(index).padStart(2, "0") +
+      ".webp";
+  }
+  function clearSheets() {
+    for (const entry of sheets.values())
+      entry.image.onload = entry.image.onerror = null;
+    sheets.clear();
+  }
+  function fitPicture() {
+    if (!screen.open) return;
+    const bounds = canvas.parentElement.getBoundingClientRect();
+    const tall = bounds.height > bounds.width;
+    if (tall === portrait) return;
+    portrait = tall;
+    canvas.width = tall ? 320 : 480;
+    canvas.height = tall ? 480 : 270;
+    displayed = wanted = -1;
+    clearSheets();
+    schedule();
+  }
+  new ResizeObserver(fitPicture).observe(canvas.parentElement);
+
+  function windowAt(index) {
+    wanted = index;
+    for (const [key, entry] of sheets) {
+      if (key < index || key > index + 2) {
+        entry.image.onload = entry.image.onerror = null;
+        sheets.delete(key);
+      }
+    }
+    for (let next = index; next <= index + 2; next++) loadSheet(next);
+  }
+  function updateCaption(value) {
+    const line =
+      captionsOn && cues?.find((cue) => cue.start <= value && value < cue.end);
+    caption.hidden = !line;
+    caption.textContent = line ? line.text : "";
+  }
+  function paint(t) {
+    raf = 0;
+    if (!screen.open) return;
+    const value = now(t);
+    const frame = Math.min(duration * fps - 1, Math.floor(value * fps));
+    const index = Math.floor(frame / fps);
+    if (index !== wanted) windowAt(index);
+    const entry = sheets.get(index);
+    if (!entry.ready) {
+      freeze(t);
+      status.textContent = entry.failed
+        ? "This scene couldn’t load."
+        : "Loading film…";
+      retry.hidden = !entry.failed;
+      feedback.hidden = false;
+      return;
+    }
+    feedback.hidden = true;
+    if (frame !== displayed) {
+      const local = frame % fps;
+      const { width, height } = canvas;
+      ctx.drawImage(
+        entry.image,
+        (local % columns) * width,
+        Math.floor(local / columns) * height,
+        width,
+        height,
+        0,
+        0,
+        width,
+        height,
+      );
+      displayed = frame;
+      poster.hidden = true;
+      slider.value = String(value);
+      const label = clock(value) + " / " + clock(duration);
+      time.textContent = label;
+      slider.setAttribute("aria-valuetext", label);
+      updateCaption(value);
+    }
+    if (playing && value >= duration) {
+      onEnd();
+      return;
+    }
+    if (playing) {
+      if (started === null) started = t;
+      playSound();
+      schedule();
+    }
+  }
+  function pause() {
+    if (!screen.open) return;
+    freeze();
+    playing = false;
+    toggle.textContent = "Play";
+    schedule();
+  }
+  toggle.onclick = () => {
+    if (playing) {
+      pause();
+      return;
+    }
+    if (withSound) prepareSound();
+    playing = true;
+    toggle.textContent = "Pause";
+    schedule();
+  };
+  sound.onclick = () => {
+    withSound = !withSound;
+    onMute(!withSound);
+    soundLabel();
+    if (withSound) prepareSound();
+    else stopSound();
+  };
+  slider.oninput = () => {
+    freeze();
+    position = Number(slider.value);
+    displayed = -1;
+    schedule();
+  };
+  cc.onclick = () => {
+    captionsOn = !captionsOn;
+    cc.setAttribute("aria-pressed", String(captionsOn));
+    updateCaption(now());
+  };
+  retry.onclick = () => {
+    sheets.delete(wanted);
+    loadSheet(wanted);
+    schedule();
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pause();
   });
+
+  return {
+    visible: () => screen.open,
+    pause,
+    open(firstVisit, reducedMotion) {
+      if (screen.open) return;
+      playing = !(firstVisit && reducedMotion);
+      position = playing ? 0 : 0.5;
+      started = null;
+      displayed = wanted = -1;
+      withSound = !firstVisit && !audio.muted;
+      soundLabel();
+      toggle.textContent = playing ? "Pause" : "Play";
+      slider.value = String(position);
+      time.textContent = "0:00 / " + clock(duration);
+      caption.hidden = true;
+      poster.hidden = false;
+      feedback.hidden = true;
+      screen.hidden = false;
+      screen.showModal();
+      fitPicture();
+      if (withSound) prepareSound();
+      if (!cues)
+        loadCaptions()
+          .then((result) => {
+            cues = result;
+            if (screen.open) updateCaption(now());
+          })
+          .catch(() => {});
+      schedule();
+    },
+    close() {
+      playing = false;
+      started = null;
+      stopSound();
+      cancelAnimationFrame(raf);
+      raf = 0;
+      clearSheets();
+      screen.close();
+      screen.hidden = true;
+    },
+  };
 }
-
-// Some mobile players can open the downloadable film even when their inline
-// media request fails. Fetch that same file normally and play it in this screen.
-async function bufferMaster() {
-  const current = session;
-  if (!current || current.buffering) return;
-  current.buffering = true;
-  clearTimeout(watchdog);
-  message("Loading the film…");
-  try {
-    const response = await fetch(master, { signal: current.controller.signal });
-    if (!response.ok) throw new Error("Film unavailable");
-    const blob = await response.blob();
-    if (current !== session) return;
-    if (objectURL) URL.revokeObjectURL(objectURL);
-    objectURL = URL.createObjectURL(blob);
-    video.src = objectURL;
-    video.load();
-    if (document.hidden || document.querySelector("dialog[open]")) {
-      message("", "Play film", play);
-    } else {
-      play();
-    }
-  } catch {
-    if (current === session)
-      message("The film couldn’t load.", "Retry film", bufferMaster);
-  } finally {
-    current.buffering = false;
-  }
-}
-
-function recover() {
-  if (!session) return;
-  clearTimeout(watchdog);
-  if (objectURL) {
-    message("Playback stopped.", "Retry film", bufferMaster);
-  } else {
-    bufferMaster();
-  }
-}
-
-video.addEventListener("error", () => {
-  if (video.error) recover();
-});
-video.addEventListener("playing", () => message());
-video.addEventListener("timeupdate", () => {
-  if (!video.paused && video.currentTime > 0) clearTimeout(watchdog);
-});
-
-export const intro = {
-  video,
-  visible: () => !screen.hidden,
-
-  open(muted) {
-    session = { controller: new AbortController(), buffering: false };
-    screen.hidden = false;
-    video.muted = muted;
-    video.src = compact;
-    video.load();
-    play();
-  },
-
-  close() {
-    screen.hidden = true;
-    session?.controller.abort();
-    session = null;
-    clearTimeout(watchdog);
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    if (objectURL) URL.revokeObjectURL(objectURL);
-    objectURL = null;
-    message();
-  },
-};

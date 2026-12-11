@@ -41,6 +41,8 @@ async function open(context) {
   });
   await page.goto(base + "/?playtest#seed=17");
   await page.evaluate(() => document.fonts.ready);
+  if (await page.locator("#film-screen").isVisible())
+    await page.getByRole("button", { name: "Skip intro" }).click();
   await page.waitForFunction(() => !!window.cabinetTest?.renderer.atlas, null, {
     polling: 50,
   });
@@ -273,7 +275,7 @@ try {
   await launch(mobile);
   await frame(mobile, 140);
   const client = await mobile.context().newCDPSession(mobile);
-  const rect = await mobile.locator("canvas").boundingBox();
+  const rect = await mobile.locator("#game").boundingBox();
   const y = rect.y + rect.height * 0.75;
   for (const [type, x] of [
     ["touchStart", 205],

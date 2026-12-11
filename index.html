@@ -96,43 +96,6 @@
               </div>
             </div>
           </div>
-          <section id="film-screen" aria-labelledby="film-title" hidden>
-            <div class="film-bar">
-              <h2 id="film-title">Tomorrow is canceled.</h2>
-              <button id="close-film" class="square" aria-label="Back to title">
-                <i data-icon="close"></i>
-              </button>
-            </div>
-            <div class="film-picture">
-              <video
-                id="intro-film"
-                aria-label="Pager Panic opening film"
-                width="640"
-                height="360"
-                playsinline
-                controls
-                preload="none"
-                poster="/media/intro-poster.webp"
-              >
-                <track
-                  src="/media/intro.vtt"
-                  kind="captions"
-                  srclang="en"
-                  label="English"
-                />
-              </video>
-              <div class="film-feedback" hidden>
-                <span id="film-status" role="status"></span>
-                <button id="film-retry" class="secondary" hidden>
-                  Play film
-                </button>
-              </div>
-            </div>
-            <div class="film-bar film-actions">
-              <button class="primary" data-action="play">Start shift</button>
-              <a href="/media/intro.mp4" download>Download film ↓</a>
-            </div>
-          </section>
           <div id="playfield" hidden>
             <canvas
               tabindex="0"
@@ -226,6 +189,56 @@
       </div>
       <button data-action="credits">Credits</button>
     </footer>
+    <dialog id="film-screen" aria-labelledby="film-title" hidden>
+      <div class="film-bar">
+        <h2 id="film-title">Tomorrow is canceled.</h2>
+        <button id="close-film" class="secondary" autofocus>Skip intro</button>
+      </div>
+      <div class="film-picture">
+        <img
+          id="film-poster"
+          src="/media/intro-poster.webp"
+          alt=""
+          loading="lazy"
+        />
+        <canvas
+          id="intro-film"
+          width="480"
+          height="270"
+          role="img"
+          aria-label="Pager Panic opening film"
+        ></canvas>
+        <p id="film-caption" hidden></p>
+        <div class="film-feedback" hidden>
+          <span id="film-status" role="status"></span>
+          <button id="film-retry" class="secondary" hidden>Retry scene</button>
+        </div>
+      </div>
+      <div class="film-transport">
+        <button id="film-toggle" type="button">Pause</button>
+        <input
+          id="film-position"
+          type="range"
+          min="0"
+          max="14"
+          step="0.01"
+          value="0"
+          aria-label="Film position"
+        />
+        <output id="film-time" for="film-position" aria-live="off"
+          >0:00 / 0:14</output
+        >
+        <button id="film-sound" type="button" aria-pressed="false">
+          Sound off
+        </button>
+        <button id="film-cc" aria-label="English captions" aria-pressed="false">
+          CC
+        </button>
+      </div>
+      <div class="film-bar film-actions">
+        <a href="/media/intro.mp4" download>Download film ↓</a>
+      </div>
+    </dialog>
     <dialog id="dialog">
       <div class="dialog-top">
         <span class="eyeline" id="dialog-label">Nightshift Arcade</span

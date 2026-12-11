@@ -86,30 +86,40 @@ def scraps_in_wind(im, t, density):
         )
 
 
-def opening(t):
+def tall(im, center):
+    left = round(center) - 120
+    return im.crop((left, 0, left + 240, 360)).resize((320, 480), NEAREST)
+
+
+def opening(t, portrait=False):
     im = camera(roof, 585 + t * 10, 214, 710 - 15 * t)
     d = ImageDraw.Draw(im)
     # Nell crosses the light from the windows and stops at the first page.
     x = 201 + min(1.65, t) * 38
     sprite(im, "nell", min(1.65, t) * 7, x, 295, 82)
     sprite(im, "agent", t * 5, x - 54, 278 + 4 * math.sin(t * 4), 41)
+    if portrait:
+        im = tall(im, x)
+        d = ImageDraw.Draw(im)
     letters(d, (32, 27), "05:59", pixel[21], MINT)
     letters(d, (33, 56), "MUNICIPAL CLOCK EXCHANGE", mono[15])
     if t >= 1.5:
         slide = int(28 * max(0, 1 - (t - 1.5) * 5))
+        left, top = (16, 113) if portrait else (318, 219)
+        top += slide
         d.rounded_rectangle(
-            (318, 219 + slide, 605, 294 + slide),
+            (left, top, left + 287, top + 75),
             radius=4,
             fill=INK,
             outline=GOLD,
             width=2,
         )
-        letters(d, (333, 230 + slide), "INCOMING PAGE", pixel[9], GOLD)
-        letters(d, (333, 251 + slide), "Nell, check tomorrow.", mono[15], CREAM)
+        letters(d, (left + 15, top + 11), "INCOMING PAGE", pixel[9], GOLD)
+        letters(d, (left + 15, top + 32), "Nell, check tomorrow.", mono[15], CREAM)
     return im
 
 
-def tyrant(t, generated=None):
+def tyrant(t, generated=None, portrait=False):
     if generated is None:
         im = camera(cover, 1340 + 36 * math.sin(t * 0.72), 257 + 12 * t, 1015 - 36 * t)
     else:
@@ -119,9 +129,11 @@ def tyrant(t, generated=None):
             .resize((W, H), Image.Resampling.LANCZOS)
         )
     scraps_in_wind(im, t, 25)
+    if portrait:
+        im = tall(im, 343 + 18 * math.sin(t * 0.8))
     d = ImageDraw.Draw(im)
     if t > 0.62:
-        y = int(235 + 60 * max(0, 1 - (t - 0.62) * 4))
+        y = int((355 if portrait else 235) + 60 * max(0, 1 - (t - 0.62) * 4))
         d.polygon(
             [(22, y + 4), (304, y), (310, y + 82), (26, y + 88)],
             fill="#efe0ba",
@@ -134,7 +146,7 @@ def tyrant(t, generated=None):
     return im
 
 
-def breach(t):
+def breach(t, portrait=False):
     im = camera(hall, 625 + 12 * math.sin(t), 228, 740 - 13 * t)
     d = ImageDraw.Draw(im)
     for row in range(7):
@@ -173,15 +185,27 @@ def breach(t):
         d.polygon(
             [(x, y - 6), (x + 4, y), (x, y + 6), (x - 4, y)], fill=RED, outline=CREAM
         )
+    if portrait:
+        im = tall(im, 308 + 30 * math.sin(t * 1.6))
+        d = ImageDraw.Draw(im)
     letters(d, (30, 27), "ALL HANDS", pixel[16], MINT)
     letters(d, (30, 53), "Keep the first bus on time.", mono[15])
     return im
 
 
-def title(t):
+def title(t, portrait=False):
     im = camera(cover, 1010 - 9 * t, 410, 1430 - 10 * t)
     scraps_in_wind(im, t + 7, 14)
     d = ImageDraw.Draw(im)
+    if portrait:
+        im = tall(im, 420 - 8 * t)
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 263, 320, 480), fill=INK)
+        letters(d, (24, 280), "NIGHTSHIFT ARCADE", pixel[9], MINT)
+        letters(d, (20, 302), "PAGER", pixel[49], CREAM, 4)
+        letters(d, (20, 364), "PANIC", pixel[49], GOLD, 4)
+        letters(d, (24, 438), "The city needs a morning.", mono[15], CREAM)
+        return im
     letters(d, (27, 81), "NIGHTSHIFT ARCADE", pixel[9], MINT)
     letters(d, (22, 108), "PAGER", pixel[49], CREAM, 4)
     letters(d, (22, 170), "PANIC", pixel[49], GOLD, 4)
@@ -355,6 +379,97 @@ def encode_inline():
     )
 
 
+def export_portrait(folder, source):
+    """Reframe the same four shots and place the original lettering in the phone safe area."""
+    folder.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-i",
+                str(source),
+                "-vf",
+                "trim=duration=4,setpts=(PTS-STARTPTS)*0.8125,fps=12,scale=640:360",
+                "-frames:v",
+                "39",
+                str(tmp / "boss-%02d.png"),
+            ],
+            check=True,
+        )
+        for second in range(SECONDS):
+            sheet = Image.new("RGB", (320 * 4, 480 * 3))
+            for local in range(12):
+                i = second * 12 + local
+                t = i / 12
+                if t < 3.25:
+                    im = opening(t, portrait=True)
+                elif t < 6.5:
+                    im = tyrant(t - 3.25, tmp / f"boss-{i - 38:02}.png", portrait=True)
+                elif t < 10.5:
+                    im = breach(t - 6.5, portrait=True)
+                else:
+                    im = title(t - 10.5, portrait=True)
+                fade = min(1, t * 4, (SECONDS - t) * 2.8)
+                if fade < 1:
+                    im = ImageEnhance.Brightness(im).enhance(fade)
+                sheet.paste(im, ((local % 4) * 320, (local // 4) * 480))
+            sheet.save(folder / f"scene-{second:02}.webp", quality=68, method=4)
+
+
+def export_cabinet_film(source):
+    """Pack one second of film per sheet so playback can start on the first image."""
+    folder = MEDIA / "frames"
+    folder.mkdir(exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(MEDIA / "intro.mp4"),
+            "-an",
+            "-vf",
+            "fps=12,scale=480:270:flags=area,tile=4x3",
+            "-c:v",
+            "libwebp",
+            "-quality",
+            "68",
+            "-compression_level",
+            "4",
+            "-start_number",
+            "0",
+            str(folder / "scene-%02d.webp"),
+        ],
+        check=True,
+    )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(MEDIA / "intro.mp4"),
+            "-vn",
+            "-t",
+            str(SECONDS),
+            "-ar",
+            "22050",
+            "-ac",
+            "1",
+            "-c:a",
+            "pcm_s16le",
+            str(folder / "score.wav"),
+        ],
+        check=True,
+    )
+    export_portrait(folder / "portrait", source)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -362,5 +477,7 @@ if __name__ == "__main__":
         default=ROOT / "art/tyrant-motion.mp4",
         help="Four-second landscape image-to-video shot.",
     )
-    render(parser.parse_args().tyrant_shot)
+    source = parser.parse_args().tyrant_shot
+    render(source)
     encode_inline()
+    export_cabinet_film(source)

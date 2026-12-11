@@ -1186,11 +1186,34 @@ a {
   color: #ffc660;
 }
 #film-screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  background: #141322;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  border: 0;
+  border-radius: 0;
+  background: #080810;
   color: var(--cream);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  overflow: hidden;
+}
+#film-screen::backdrop {
+  background: #080810;
+}
+html:has(#film-screen[open]) {
+  overflow: hidden;
+}
+#close-film {
+  min-height: 44px;
+  color: #ffc65d;
 }
 .film-bar {
   display: flex;
@@ -1208,7 +1231,10 @@ a {
   min-height: 0;
   background: #080810;
 }
-.film-picture video {
+.film-picture canvas,
+#film-poster {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -1232,4 +1258,71 @@ a {
 .film-actions a {
   color: #ffce83;
   font: 14px var(--sans);
+}
+
+#film-poster {
+  z-index: 1;
+}
+#film-caption,
+.film-feedback {
+  z-index: 2;
+}
+#film-caption {
+  position: absolute;
+  bottom: 5%;
+  left: 4%;
+  right: 4%;
+  margin: 0;
+  padding: 5px 8px;
+  text-align: center;
+  white-space: pre-line;
+  color: #fff;
+  background: #13111deb;
+  font: 600 clamp(13px, 2.2vw, 18px)/1.25 var(--sans);
+}
+.film-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px clamp(12px, 3vw, 28px);
+  background: #211c2b;
+}
+.film-transport button {
+  min-width: 44px;
+  min-height: 40px;
+  background: transparent;
+  border: 0;
+  color: #fff1ce;
+  font: 600 14px var(--sans);
+}
+#film-position {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  accent-color: #ffc65d;
+}
+#film-time {
+  color: #fff1ce;
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+#film-cc[aria-pressed="true"] {
+  color: #85ebc1;
+  text-decoration: underline;
+}
+
+#film-screen .film-bar {
+  background: #1b1824;
+}
+.film-actions {
+  justify-content: flex-end;
+}
+@media (max-width: 440px) {
+  .film-transport {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  #film-time {
+    font-size: 10px;
+  }
 }

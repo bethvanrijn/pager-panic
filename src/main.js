@@ -2,9 +2,14 @@ import { ShiftRun } from "./simulation.js";
 import { Renderer } from "./renderer.js";
 import { CabinetAudio } from "./audio.js";
 import { bindInput } from "./input.js";
-import { intro } from "./intro.js";
+import { createIntro } from "./intro.js";
 import { shifts, upgrades, badges } from "./content.js";
-import { readSave, writeSave } from "./storage.js";
+import {
+  readSave,
+  writeSave,
+  readIntroOutcome,
+  rememberIntro,
+} from "./storage.js";
 import { icon, mountIcons } from "./icons.js";
 const $ = (s) => document.querySelector(s),
   fmt = (n) => String(Math.floor(n)).padStart(6, "0");
@@ -19,6 +24,15 @@ const esc = (s) =>
 const renderer = new Renderer($("#game")),
   audio = new CabinetAudio(),
   save = readSave();
+const intro = createIntro(
+  audio,
+  () => closeFilm("watched"),
+  (muted) => {
+    save.muted = muted;
+    refresh();
+    writeSave(save);
+  },
+);
 const sound = $("#sound"),
   machine = $("#machine"),
   dialog = $("#dialog"),
@@ -58,7 +72,6 @@ function refresh() {
   sound.setAttribute("aria-label", save.muted ? "Enable audio" : "Mute audio");
   sound.setAttribute("aria-pressed", String(!save.muted));
   audio.mute(save.muted);
-  intro.video.muted = save.muted;
   renderer.quiet = save.quiet || media.matches;
   $("#shift-cards").innerHTML = shifts
     .map(
@@ -432,28 +445,26 @@ function frame(now) {
   }
   scheduleFrame(frame);
 }
-function closeFilm() {
+function closeFilm(outcome = "skipped") {
   if (!intro.visible()) return;
+  rememberIntro(outcome);
   intro.close();
   $("#cover").hidden = false;
   $("#cabinet-status").textContent = "Cabinet online";
-  $("#watch-intro").focus({ preventScroll: true });
+  $("#cover [data-action=play]").focus({ preventScroll: true });
 }
-$("#watch-intro").addEventListener("click", () => {
-  $("#cover").hidden = true;
+function showFilm(firstVisit) {
   $("#cabinet-status").textContent = "Incident film";
-  intro.open(save.muted);
-  $("#close-film").focus({ preventScroll: true });
-});
-$("#close-film").addEventListener("click", closeFilm);
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && intro.visible() && !dialog.open) {
-    event.preventDefault();
-    closeFilm();
-  }
+  intro.open(firstVisit, save.quiet || media.matches);
+}
+$("#watch-intro").addEventListener("click", () => showFilm(false));
+$("#close-film").addEventListener("click", () => closeFilm());
+$("#film-screen").addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeFilm();
 });
 function openDialog(label, markup) {
-  if (intro.visible()) intro.video.pause();
+  if (intro.visible()) intro.pause();
   if (!dialog.open) {
     modalReturn = document.activeElement;
     wasActive = !!run && !paused && ["playing", "clear"].includes(run.phase);
@@ -714,6 +725,7 @@ new ResizeObserver(() => {
 }).observe($("#screen"));
 mountIcons();
 refresh();
+if (!readIntroOutcome()) showFilm(true);
 scheduleFrame(frame);
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("playtest"))
   window.cabinetTest = {

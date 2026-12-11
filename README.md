@@ -6,6 +6,8 @@ An arcade shooting emergency for one on-call developer and up to 95 coworkers. T
 
 ![Pager Panic arcade cabinet](docs/playtest/cabinet.webp)
 
+The first visit opens the 14-second film in portrait or landscape. **Skip intro** takes you to the title. After you finish or skip it, later visits on this device open on the title screen. **Watch intro** replays it anytime.
+
 ## At the controls
 
 Move with A/D, the arrow keys, the mouse or a horizontal touch drag. Everyone fires automatically. Aim at a numbered crate until its durability runs out. Paired crates share a fuse, so choose the build you want before committing your volley.

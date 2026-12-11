@@ -23,32 +23,17 @@ try {
       if (r.status() >= 400) errors.push(r.status() + " " + r.url());
     });
     assert.ok((await p.goto(url)).ok());
-    const watch = p.getByRole("button", { name: "Watch intro" });
-    if (phone) await watch.tap();
-    else {
-      await p.getByRole("button", { name: "Mute audio" }).click();
-      await watch.click();
-    }
     await p.waitForFunction(
-      (expectMuted) => {
-        const film = document.querySelector("#intro-film");
-        return (
-          film?.muted === expectMuted &&
-          film.videoWidth === 640 &&
-          film.currentTime > 0.2 &&
-          film.duration >= 13
-        );
-      },
-      !phone,
-      { timeout: 15000 },
+      () => Number(document.querySelector("#film-position").value) > 0.4,
     );
-    await p
-      .locator("#film-screen")
-      .getByRole("button", { name: "Start shift" })
-      .click();
-    await p.waitForFunction(
-      () => document.querySelector("#intro-film")?.paused,
+    const skip = p.getByRole("button", { name: "Skip intro" });
+    if (phone) await skip.tap();
+    else await skip.click();
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem("pager-panic.intro.v1")),
+      "skipped",
     );
+    await p.getByRole("button", { name: "Start shift", exact: true }).click();
     await p.waitForFunction(
       () => Number(document.querySelector("#crew").textContent) >= 5,
       null,
@@ -56,7 +41,7 @@ try {
     );
     if (phone) {
       const cdp = await context.newCDPSession(p);
-      const b = await p.locator("canvas").boundingBox(),
+      const b = await p.locator("#game").boundingBox(),
         y = b.y + b.height * 0.72;
       for (const [type, x] of [
         ["touchStart", 190],

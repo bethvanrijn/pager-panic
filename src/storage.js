@@ -37,3 +37,21 @@ export function writeSave(save) {
     /* Volatile cabinet when storage is unavailable. */
   }
 }
+
+const INTRO_KEY = "pager-panic.intro.v1";
+export function readIntroOutcome() {
+  try {
+    const value = localStorage.getItem(INTRO_KEY);
+    return value === "watched" || value === "skipped" ? value : null;
+  } catch {
+    return null;
+  }
+}
+export function rememberIntro(outcome) {
+  try {
+    if (readIntroOutcome() !== "watched")
+      localStorage.setItem(INTRO_KEY, outcome);
+  } catch {
+    /* The film still works when browser storage is unavailable. */
+  }
+}

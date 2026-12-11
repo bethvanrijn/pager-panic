@@ -10,13 +10,13 @@ The mouse pilot completed twelve legs, five mass assaults and three supervisors 
 
 ![The Calendar God powers its third phase with two satellite dishes](playtest/calendar-3.webp)
 
-The browser exercised keyboard, mouse and emulated phone touch, pause, overtime, defeat, restart, stored records and chapter selection. The dense render fixture reached 630 combined crew members, targets and shots. Its median and 95th-percentile frame intervals both measured 16.7 ms in this headless Chromium run. The opening film has native playback controls and captions. The cabinet’s Start shift button skips the film entirely.
+The browser exercised keyboard, mouse and emulated phone touch, pause, overtime, defeat, restart, stored records and chapter selection. The dense render fixture reached 630 combined crew members, targets and shots. Its median and 95th-percentile frame intervals both measured 16.7 ms in this headless Chromium run. The original release used native video controls. The updated first-visit film and its tests are described below.
 
-### Inline film on touch devices
+### First-visit film
 
-The cabinet keeps one inline player on the page. A WebKit test using an iPhone touch viewport taps Watch intro with sound enabled, seeks into the printer scene, returns to the title, replays the film and enters the shift. Two additional cases simulate a denied play request and an invalid inline video response. The first exposes a working Play film button. The second retrieves the full-size MP4 and plays it on the same screen. These checks use WebKit on Linux. Physical iPhone Safari remains a separate check.
+The first visit opens the film across the browser viewport. Skip intro returns to the cabinet. The local key `pager-panic.intro.v1` stores `watched` on completion or `skipped` on dismissal. Closing the page partway leaves the choice open. Watch intro replays it from the title. Automatic playback starts silently. With reduced motion selected, the opening frame waits for Play or Skip.
 
-Run `node scripts/intro-check.mjs <site-url>` with Playwright WebKit and H.264/AAC decoding installed. Set `WEBKIT_PATH` for a custom WebKit build. The ordinary case uses live media. Only the two recovery cases inject failures.
+The WebKit touch test disables native media playback and blocks MP4 requests. It checks moving pixels in the printer shot, soundtrack startup after a tap, captions, pause, scrubbing, replay, full-viewport bounds, persistence and completion. A failed-sheet and unavailable-audio case exercises an image retry and continued silent playback. Run `node scripts/intro-check.mjs <site-url>` with Playwright WebKit, or set `WEBKIT_PATH` to a compatible build. The test runs on Linux with an iPhone viewport.
 
 ## Original 1.0 playtest
 
