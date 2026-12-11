@@ -256,7 +256,10 @@ export function createIntro(audio, onEnd, onMute) {
     freeze();
     playing = false;
     toggle.textContent = "Play";
-    schedule();
+    // Settle the transport and picture together, including a tap between frames.
+    slider.value = String(position);
+    cancelAnimationFrame(raf);
+    paint(performance.now());
   }
   toggle.onclick = () => {
     if (playing) {
