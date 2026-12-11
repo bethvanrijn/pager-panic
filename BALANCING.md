@@ -27,3 +27,11 @@ In the 320-attacker test, a stationary 96-person build with capped rate, power, 
 `npm run balance` compares an aiming pilot with a pilot that also predicts projectile intersections on five fixed seeds. The aiming-only pilot lost all five. The dodging pilot won three in 440, 451 and 555 seconds of active combat. Two runs ended in the first shift. These measurements describe automated routes. Human completion times and win rates have yet to be measured.
 
 Overtime retains the surviving build and revisits all three shifts with more ranks, faster enemies and tougher supervisors. Direct chapter starts remain available for practice.
+
+## Survival
+
+Each watch starts with Nell, two guards, two agents and one level of penetration. Supply pairs return every 7.5 active seconds when the bridge is clear of a mass assault. A new wave starts every 20 active seconds, including during boss fights. The wave number increases formation size, durability and firing coverage, and shortens reinforcement intervals. Reinforcement size and cadence have caps to keep the bridge readable. Enemy durability continues rising beyond those caps.
+
+Each arena schedules a mass assault at 34 seconds and a supervisor at 62 seconds, after any remaining assault ranks clear. A boss kill repairs ten clock points. The crew, build, score and wave timer carry forward. The arena cycles from rooftop to hall to orbit and back. Each full circuit strengthens supervisors and their escorts.
+
+In fixed-step runs with the dodging pilot, seeds 17 and 29 ended at waves 16 and 13. Seeds 3, 8 and 41 survived a 20-minute simulation budget and reached wave 59. The budget includes boss destruction sequences, which pause the active watch timer.

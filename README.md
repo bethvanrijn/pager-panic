@@ -16,6 +16,10 @@ A breach damages the clock. A collision with the crew spends a shield or a recru
 
 Three shifts span twelve legs. Eight ordinary enemy types, independent uplink dishes, five mass assaults, nineteen upgrades and three supervisors share the bridge. Fax Interceptors lead your last move. Steer Nell’s cyan diamond between pink rounds. Break the dishes to strip a supervisor’s shield, then hit its gold weak point. The Calendar God has a third phase. Finish it to carry the same crew into increasingly dense overtime rotations. Unlocked shifts can also be started directly. The cabinet keeps five local scores, chapter access, achievements and settings in the browser.
 
+After each of the first two campaign supervisors, a seven-second dispatch follows Nell’s lead into the next arena. Watch it through or choose **Skip scene**. Each unlocked destination offers **Replay dispatch** in Shift select.
+
+**Survival** is available on the title screen from the first visit. Start with a five-person crew, face a harder wave every 20 seconds and carry your build through repeated supervisor fights. The watch ends when the clock goes offline or you leave. Records tracks your longest survival time, wave and score separately from the campaign.
+
 ## Run the cabinet
 
 Use Node 24 LTS or later with npm.
@@ -32,6 +36,7 @@ Vite builds a static site in `dist/`. Production uses the Vercel project `pager-
 ```sh
 vercel deploy --prod --scope beth-van-rijn
 node scripts/production-check.mjs https://pager-panic.bethbot.dev
+node scripts/survival-check.mjs https://pager-panic.bethbot.dev
 ```
 
 ## Playtest

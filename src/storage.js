@@ -6,6 +6,7 @@ const defaults = {
   quiet: false,
   badges: [],
   scores: [],
+  survival: null,
 };
 export function readSave() {
   try {
@@ -18,6 +19,14 @@ export function readSave() {
       badges: Array.isArray(v.badges)
         ? v.badges.filter((x) => typeof x === "string")
         : [],
+      survival:
+        v.survival &&
+        ["seconds", "wave", "score"].every(
+          (key) =>
+            Number.isSafeInteger(v.survival[key]) && v.survival[key] >= 0,
+        )
+          ? v.survival
+          : null,
       scores: Array.isArray(v.scores)
         ? v.scores
             .filter(

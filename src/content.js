@@ -225,6 +225,15 @@ export const shifts = [
     color: "#ffbe7a",
   },
 ];
+// Each survival arena has a supply window, a mass assault and a supervisor.
+export const SURVIVAL_WAVE_SECONDS = 20;
+export const survivalRoutes = shifts.map((shift) => ({
+  ...shift,
+  at: 62,
+  legs: shift.legs.map((leg, i) => ({ ...leg, at: i * 15 })),
+  assaults: [{ ...shift.assaults[0], at: 34 }],
+  drops: [...new Set([...shift.drops, "hire", "pierce", "backup"])],
+}));
 export const badges = {
   hire: "First day",
   boss: "Escalation handled",

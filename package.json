@@ -1,6 +1,6 @@
 {
   "name": "pager-panic",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "playtest": "node scripts/playtest.mjs",
-    "test": "node --test scripts/assault.test.mjs",
+    "test": "node --test scripts/*.test.mjs",
     "balance": "node scripts/balance.mjs"
   },
   "devDependencies": {

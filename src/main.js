@@ -2,8 +2,8 @@ import { ShiftRun } from "./simulation.js";
 import { Renderer } from "./renderer.js";
 import { CabinetAudio } from "./audio.js";
 import { bindInput } from "./input.js";
-import { createIntro } from "./intro.js";
-import { shifts, upgrades, badges } from "./content.js";
+import { createIntro, interludes } from "./intro.js";
+import { shifts, upgrades, badges, SURVIVAL_WAVE_SECONDS } from "./content.js";
 import {
   readSave,
   writeSave,
@@ -13,6 +13,10 @@ import {
 import { icon, mountIcons } from "./icons.js";
 const $ = (s) => document.querySelector(s),
   fmt = (n) => String(Math.floor(n)).padStart(6, "0");
+const durationLabel = (seconds) =>
+  Math.floor(seconds / 60) +
+  ":" +
+  String(Math.floor(seconds) % 60).padStart(2, "0");
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -115,6 +119,25 @@ function badge(id) {
     writeSave(save);
   }
 }
+function saveSurvival() {
+  if (run?.mode !== "survival" || run.elapsed < 1) return false;
+  const record = {
+    seconds: Math.floor(run.elapsed),
+    wave: run.survivalWave,
+    score: run.score,
+  };
+  const best = save.survival;
+  if (
+    best &&
+    (best.seconds > record.seconds ||
+      (best.seconds === record.seconds && best.score >= record.score))
+  )
+    return false;
+  save.survival = record;
+  writeSave(save);
+  return true;
+}
+window.addEventListener("pagehide", saveSurvival);
 function storeResult(won) {
   const label =
     (run.lap
@@ -143,7 +166,27 @@ function report({ tag, title, copy, img, stats = "", actions }) {
 }
 function events(name, e = {}) {
   renderer.event(name, e);
-  if (name === "chapter") {
+  if (name === "intermission") {
+    resetInput();
+    save.unlocked = Math.max(save.unlocked, e.chapter + 1);
+    writeSave(save);
+    refresh();
+    $("#cabinet-status").textContent = "Shift dispatch";
+    intro.open(false, save.quiet || media.matches, interludes[e.chapter]);
+  }
+  if (name === "survivalWave")
+    say("Survival · Wave " + e.wave, "Incoming reinforcements", 1.3);
+  if (name === "chapter" && e.mode === "survival") {
+    $("#bossbar").hidden = true;
+    say(
+      "Survival · " + e.text,
+      e.wave === 1
+        ? "Take the hire crate. Hold the clock."
+        : "Clock patched · Keep moving",
+      2,
+    );
+  }
+  if (name === "chapter" && e.mode === "campaign") {
     save.unlocked = Math.max(save.unlocked, e.chapter);
     writeSave(save);
     refresh();
@@ -154,7 +197,8 @@ function events(name, e = {}) {
     );
     $("#bossbar").hidden = true;
   }
-  if (name === "leg") say("Leg " + (e.index + 1) + " of 4", e.name, 1.6);
+  if (name === "leg" && run.mode === "campaign")
+    say("Leg " + (e.index + 1) + " of 4", e.name, 1.6);
   if (name === "assault") {
     audio.play("warn");
     say(
@@ -211,6 +255,33 @@ function events(name, e = {}) {
   if (name === "defeat" || name === "victory") {
     const win = name === "victory";
     if (win) badge("win");
+    if (run.mode === "survival") {
+      const personalBest = saveSurvival();
+      audio.play("lose");
+      $("#notice").hidden = true;
+      $("#cabinet-status").textContent = "Survival ended";
+      report({
+        tag: personalBest ? "New survival record" : "Survival receipt",
+        title: "Clock offline.",
+        copy:
+          "Held until wave " +
+          run.survivalWave +
+          ". Longest watch on this device is " +
+          durationLabel(save.survival?.seconds || 0) +
+          ".",
+        img: "offline",
+        stats:
+          '<div class="statline"><span>' +
+          durationLabel(run.elapsed) +
+          " SURVIVED</span><span>" +
+          fmt(run.score) +
+          " PTS</span><span>" +
+          run.peak +
+          " PEAK CREW</span></div>",
+        actions: btn("Retry survival", "retry", true) + btn("Cabinet", "home"),
+      });
+      return;
+    }
     const previous = save.best;
     storeResult(win);
     audio.play(win ? "win" : "lose");
@@ -241,9 +312,10 @@ function events(name, e = {}) {
     });
   }
 }
-async function start(ch = 0) {
+async function start(ch = 0, mode = "campaign") {
   if (starting) return;
   starting = true;
+  saveSurvival();
   closeFilm();
   audio.unlock();
   try {
@@ -257,7 +329,7 @@ async function start(ch = 0) {
       openDialog(
         "Cabinet service",
         '<h2>Art still loading</h2><p class="dialog-copy">The cabinet couldn’t load its artwork. Check your connection and try again.</p>' +
-          btn("Try again", "play", true),
+          btn("Try again", mode === "survival" ? "survival" : "play", true),
       );
       return;
     }
@@ -281,10 +353,13 @@ async function start(ch = 0) {
   resetInput();
   run = new ShiftRun({
     chapter: ch,
+    mode,
+    story: true,
     emit: events,
     seed: Number(location.hash.match(/^#seed=(\d+)$/)?.[1]) || Date.now(),
   });
-  $("#cabinet-status").textContent = "Shift live";
+  $("#cabinet-status").textContent =
+    run.mode === "survival" ? "Survival live" : "Shift live";
   audio.play("start");
   $("#game").focus({ preventScroll: true });
   starting = false;
@@ -312,6 +387,7 @@ async function fullscreen() {
   }
 }
 function home() {
+  saveSurvival();
   paused = false;
   run = null;
   resetInput();
@@ -343,7 +419,8 @@ function pause() {
     });
   } else {
     $("#modal-screen").hidden = true;
-    $("#cabinet-status").textContent = "Shift live";
+    $("#cabinet-status").textContent =
+      run.mode === "survival" ? "Survival live" : "Shift live";
     $("#game").focus({ preventScroll: true });
   }
 }
@@ -381,14 +458,22 @@ const resetInput = bindInput($("#game"), renderer, {
 function syncHud() {
   if (!run) return;
   const g = run;
-  $("#shift-label").textContent =
-    (g.lap ? "OT " + g.lap + " · " : "") +
-    "Shift 0" +
-    (g.chapter + 1) +
-    (g.boss ? " · Boss" : " · Leg " + (g.legIndex + 1) + "/4");
-  $("#shift-name").textContent = g.boss ? g.level.name : g.leg.name;
-  $("#route-meter i").style.width =
-    Math.min(100, (g.time / g.level.at) * 100) + "%";
+  if (g.mode === "survival") {
+    $("#shift-label").textContent = "Survival · Wave " + g.survivalWave;
+    $("#shift-name").textContent =
+      durationLabel(g.elapsed) + " · " + g.level.name;
+    $("#route-meter i").style.width =
+      ((g.elapsed % SURVIVAL_WAVE_SECONDS) / SURVIVAL_WAVE_SECONDS) * 100 + "%";
+  } else {
+    $("#shift-label").textContent =
+      (g.lap ? "OT " + g.lap + " · " : "") +
+      "Shift 0" +
+      (g.chapter + 1) +
+      (g.boss ? " · Boss" : " · Leg " + (g.legIndex + 1) + "/4");
+    $("#shift-name").textContent = g.boss ? g.level.name : g.leg.name;
+    $("#route-meter i").style.width =
+      Math.min(100, (g.time / g.level.at) * 100) + "%";
+  }
   $("#crew").textContent = String(g.crew.length).padStart(2, "0");
   $("#hp").textContent =
     Math.ceil(g.integrity) + "%" + (g.shield ? " +" + g.shield : "");
@@ -420,7 +505,7 @@ const scheduleFrame =
 function frame(now) {
   const dt = Math.min(0.09, (now - (last || now)) / 1000);
   last = now;
-  if (run && !paused && !dialog.open) {
+  if (run && !paused && !dialog.open && !intro.visible()) {
     if (["playing", "clear"].includes(run.phase)) {
       acc += dt;
       while (acc >= 1 / 60) {
@@ -447,8 +532,21 @@ function frame(now) {
 }
 function closeFilm(outcome = "skipped") {
   if (!intro.visible()) return;
-  rememberIntro(outcome);
   intro.close();
+  if (run?.phase === "intermission") {
+    run.nextChapter();
+    acc = 0;
+    syncHud();
+    $("#game").focus({ preventScroll: true });
+    $("#cabinet-status").textContent = "Shift live";
+    return;
+  }
+  // An earned dispatch can also be replayed over the shift-select dialog.
+  if (dialog.open) {
+    dialog.querySelector("[data-dispatch]")?.focus({ preventScroll: true });
+    return;
+  }
+  rememberIntro(outcome);
   $("#cover").hidden = false;
   $("#cabinet-status").textContent = "Cabinet online";
   $("#cover [data-action=play]").focus({ preventScroll: true });
@@ -517,6 +615,11 @@ function guide(tab = "Controls") {
         "crate",
         "Shoot the numbered crates",
         "Durability counts down on each hit. Paired crates share a fuse. Opening one spends the other.",
+      ) +
+      row(
+        "calendar",
+        "Survival",
+        "Hold the clock as long as you can. Every 20 seconds the wave gets harder. Dismiss a supervisor to carry your crew into the next arena. Your longest watch is saved in Records.",
       ) +
       row(
         "agent",
@@ -623,6 +726,16 @@ function records() {
     "Local memory",
     "<h2>Cabinet records</h2>" +
       list +
+      "<h3>Longest survival</h3>" +
+      (save.survival
+        ? '<div class="record-row"><span>Wave ' +
+          save.survival.wave +
+          " · " +
+          fmt(save.survival.score) +
+          " pts</span><b>" +
+          durationLabel(save.survival.seconds) +
+          "</b></div>"
+        : '<p class="dialog-copy">Play Survival to set a time.</p>') +
       '<h3>Achievements</h3><div class="badge-list">' +
       Object.entries(badges)
         .map(
@@ -663,7 +776,12 @@ function chapter(i) {
           i +
           '">Start ' +
           (i ? "this shift" : "campaign") +
-          "</button>"
+          "</button>" +
+          (i
+            ? ' <button class="secondary" data-dispatch="' +
+              (i - 1) +
+              '">Replay dispatch</button>'
+            : "")
         : '<div class="record-row">Clear ' +
           shifts[i - 1].name +
           " to unlock.</div>"),
@@ -683,7 +801,8 @@ function credits() {
 }
 const handlers = {
   play: () => start(),
-  retry: () => start(practice),
+  survival: () => start(0, "survival"),
+  retry: () => start(practice, run?.mode),
   home,
   pause,
   mute,
@@ -707,6 +826,8 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   if (b.dataset.action) handlers[b.dataset.action]?.();
   else if (b.dataset.chapter !== undefined) chapter(Number(b.dataset.chapter));
+  else if (b.dataset.dispatch !== undefined)
+    intro.open(false, false, interludes[Number(b.dataset.dispatch)]);
   else if (b.dataset.begin !== undefined) start(Number(b.dataset.begin));
   else if (b.dataset.tab) guide(b.dataset.tab);
 });

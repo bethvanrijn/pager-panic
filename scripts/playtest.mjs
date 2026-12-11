@@ -155,6 +155,32 @@ try {
   for (let i = 0; i < 4100; i++) {
     await steer(page);
     g = await state(page);
+    if (g.phase === "intermission") {
+      const film = g.chapter === 0 ? "forwarding" : "reservation";
+      await page.waitForFunction(
+        () => document.querySelector("#film-poster").hidden,
+      );
+      assert.ok(
+        (await page.locator(".film-actions a").getAttribute("href")).includes(
+          film,
+        ),
+      );
+      const before = g.elapsed;
+      await frame(page, 120);
+      assert.equal((await state(page)).elapsed, before);
+      if (g.chapter === 0) {
+        await page.getByRole("button", { name: "Play", exact: true }).click();
+        await page.locator("#film-screen").waitFor({ state: "hidden" });
+      } else {
+        await page.getByRole("button", { name: "Skip scene" }).click();
+      }
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem("pager-panic.intro.v1")),
+        "skipped",
+      );
+      seen.add(film);
+      continue;
+    }
     seen.add("leg-" + g.chapter + "-" + g.leg);
     if (
       g.chapter === 2 &&
@@ -230,7 +256,11 @@ try {
   assert.equal(g.phase, "victory");
   assert.equal(g.bosses, 3);
   assert.equal(g.assaults, 5);
-  assert.ok(seen.has("mass-assault"));
+  assert.ok(
+    seen.has("mass-assault") &&
+      seen.has("forwarding") &&
+      seen.has("reservation"),
+  );
   assert.ok(g.opened > 7 && g.peak >= 16);
   assert.ok(
     g.elapsed >= 377 &&

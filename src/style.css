@@ -334,7 +334,8 @@ h1 span + span {
 }
 .start-line {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
   margin-top: 24px;
 }
@@ -1172,6 +1173,7 @@ a {
 .assault .boss-track i {
   background: #ffc660;
 }
+.survival-button,
 .intro-button {
   background: #1d1b2ce3;
   border: 1px solid #ac9589;
@@ -1181,6 +1183,23 @@ a {
   font: 600 15px var(--sans);
   min-height: 40px;
 }
+.survival-button {
+  color: #9ff7dc;
+  border-color: #63bba7;
+  padding-inline: 17px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+@media (max-width: 600px) {
+  .start-line {
+    gap: 8px;
+    margin-right: 8px;
+  }
+  .start-line .intro-button {
+    padding-inline: 8px;
+  }
+}
+.survival-button:hover,
 .intro-button:hover {
   border-color: #ffc660;
   color: #ffc660;

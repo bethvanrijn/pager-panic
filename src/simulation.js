@@ -5,6 +5,8 @@ import {
   clamp,
   rng,
   shifts,
+  survivalRoutes,
+  SURVIVAL_WAVE_SECONDS,
   enemies,
   upgrades,
   weakPointX,
@@ -36,7 +38,16 @@ const kinds = {
   oracle: "oracle",
 };
 export class ShiftRun {
-  constructor({ chapter = 0, seed = Date.now(), emit = () => {} } = {}) {
+  constructor({
+    chapter = 0,
+    mode = "campaign",
+    story = false,
+    seed = Date.now(),
+    emit = () => {},
+  } = {}) {
+    this.mode = mode;
+    this.story = story;
+    this.survivalWave = mode === "survival" ? 1 : 0;
     this.random = rng(seed);
     this.emit = emit;
     this.lap = 0;
@@ -79,6 +90,11 @@ export class ShiftRun {
     this.strikes = [];
     this.grid = Array.from({ length: 14 * 16 }, () => []);
     this.recruit("nell", 1);
+    if (mode === "survival") {
+      this.recruit("guard", 2);
+      this.recruit("agent", 2);
+      this.pierce = 1;
+    }
     if (chapter > 0) {
       this.recruit("dev", chapter * 5);
       this.recruit("agent", chapter * 2);
@@ -88,7 +104,7 @@ export class ShiftRun {
     this.startChapter(chapter);
   }
   get level() {
-    return shifts[this.chapter];
+    return (this.mode === "survival" ? survivalRoutes : shifts)[this.chapter];
   }
   get leg() {
     return this.level.legs[this.legIndex];
@@ -126,7 +142,17 @@ export class ShiftRun {
     } else {
       crate(this, ch === 1 ? "ai" : "oracle", 0, 105, 4 + ch * 2);
     }
-    this.emit("chapter", { chapter: ch, text: this.level.name });
+    this.emit("chapter", {
+      chapter: ch,
+      text: this.level.name,
+      mode: this.mode,
+      wave: this.survivalWave,
+    });
+  }
+  nextChapter() {
+    if (this.phase !== "intermission") return;
+    this.integrity = Math.min(100, this.integrity + 14);
+    this.startChapter(this.chapter + 1);
   }
   overtime() {
     if (this.phase !== "victory") return;
@@ -567,12 +593,19 @@ export class ShiftRun {
     if (this.phase === "clear") {
       this.nextShift -= dt;
       if (this.nextShift <= 0) {
-        if (this.chapter === 2) {
+        if (this.mode === "survival") {
+          const next = (this.chapter + 1) % survivalRoutes.length;
+          if (next === 0) this.lap++;
+          this.integrity = Math.min(100, this.integrity + 10);
+          this.startChapter(next);
+        } else if (this.chapter === shifts.length - 1) {
           this.phase = "victory";
           this.emit("victory");
         } else {
-          this.integrity = Math.min(100, this.integrity + 14);
-          this.startChapter(this.chapter + 1);
+          this.phase = "intermission";
+          if (this.story && !this.lap)
+            this.emit("intermission", { chapter: this.chapter });
+          else this.nextChapter();
         }
       }
       return;
@@ -580,6 +613,13 @@ export class ShiftRun {
     if (this.phase !== "playing") return;
     this.elapsed += dt;
     this.time += dt;
+    if (this.mode === "survival") {
+      const wave = 1 + Math.floor(this.elapsed / SURVIVAL_WAVE_SECONDS);
+      if (wave !== this.survivalWave) {
+        this.survivalWave = wave;
+        this.emit("survivalWave", { wave });
+      }
+    }
     this.invul = Math.max(0, this.invul - dt);
     this.coreGrace = Math.max(0, this.coreGrace - dt);
     this.sinceHurt += dt;
@@ -609,21 +649,32 @@ export class ShiftRun {
       this.incidentIn -= dt;
       if (this.incidentIn <= 0) {
         incident(this);
-        this.incidentIn = 11.5 - this.chapter * 1.2;
+        this.incidentIn = Math.max(
+          5,
+          11.5 - this.chapter * 1.2 - this.survivalWave * 0.18,
+        );
       }
     }
     if (!this.assault && this.waveIn <= 0) {
       spawnWave(this, !!this.boss);
-      this.waveIn = this.boss
+      const interval = this.boss
         ? 4.9
         : Math.max(
             1.0,
             this.level.wave - this.legIndex * 0.12 - this.lap * 0.12,
           );
+      this.waveIn = interval / (1 + Math.min(1.75, this.survivalWave * 0.042));
     }
     if (!this.assault && this.dropIn <= 0) {
       dropPair(this);
-      this.dropIn = this.boss ? 14 : this.dropNo <= 2 ? 9 : 12.5;
+      this.dropIn =
+        this.mode === "survival"
+          ? 7.5
+          : this.boss
+            ? 14
+            : this.dropNo <= 2
+              ? 9
+              : 12.5;
     }
     this.moveTargets(dt);
     if (this.phase === "defeat") return;

@@ -4,7 +4,9 @@ export function addEnemy(g, kind, x, y, phase = 0, armed = false) {
   if (g.targets.length >= 310) return;
   const def = enemies[kind],
     mult = 1 + 0.28 * g.chapter + 0.1 * g.legIndex + g.lap * 0.35;
-  const hp = Math.ceil(def.hp * mult);
+  const hp = Math.ceil(
+    def.hp * (mult + Math.max(0, g.survivalWave - 1) * 0.065),
+  );
   const enemy = {
     id: g.id++,
     type: "enemy",
@@ -115,7 +117,8 @@ export function spawnWave(g, escort = false) {
   const n = Math.min(
     40,
     (escort ? 3 + g.chapter * 2 : g.level.count + 2 * g.legIndex) +
-      Math.min(12, g.lap * 2),
+      Math.min(12, g.lap * 2) +
+      Math.min(14, Math.floor(g.survivalWave * 0.7)),
   );
   const center = LANES[Math.floor(g.random() * 5)],
     sign = center < 0 ? -1 : 1;
@@ -154,7 +157,9 @@ export function spawnWave(g, escort = false) {
     }
     if (k === "tank" && i % 6 !== 0) k = "drone";
     if (k === "fork" && i % 3 !== 0) k = "kid";
-    const armed = i % 4 === 0 || (formation === "cross" && i % 4 === 1);
+    const armed =
+      i % (g.survivalWave >= 6 ? 3 : 4) === 0 ||
+      (formation === "cross" && i % 4 === 1);
     addEnemy(g, k, clamp(x, -179, 179), y, seq * 0.7 + row * 0.3, armed);
   }
   // Aircraft enter from the shoulder at altitude, cross the lane and depart.
