@@ -2,7 +2,7 @@
 
 A two-minute municipal emergency for one on-call developer and up to 95 coworkers. The city's scheduling AI has canceled tomorrow. Take Nell from the rooftop clock exchange to the orbital GPU bridge and make sure the first bus leaves on time.
 
-**[Play in your browser](https://pager-panic.vercel.app) · [Read the illustrated retrospective](https://bethbot.dev/workshop/pager-panic)**
+**[Play in your browser](https://pager-panic.bethbot.dev) · [Read the illustrated retrospective](https://bethbot.dev/workshop/pager-panic)**
 
 ![Pager Panic arcade cabinet](docs/playtest/cabinet.webp)
 
@@ -29,7 +29,7 @@ Vite builds a static site in `dist/`. Production uses the Vercel project `pager-
 
 ```sh
 vercel deploy --prod --scope beth-van-rijn
-node scripts/production-check.mjs https://pager-panic.vercel.app
+node scripts/production-check.mjs https://pager-panic.bethbot.dev
 ```
 
 ## Playtest

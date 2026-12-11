@@ -1,7 +1,7 @@
 // Anonymous production smoke test. Uses real frame time and the public interface.
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-const url = process.argv[2] || "https://pager-panic.vercel.app";
+const url = process.argv[2] || "https://pager-panic.bethbot.dev";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
   headless: true,
