@@ -430,6 +430,170 @@ def relay(f):
     return im
 
 
+def reel(d, cx, cy, r, f):
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=plum, outline=ink, width=2)
+    d.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=steel, outline=rim)
+    for i in range(3):
+        angle = i * math.tau / 3 + f * math.pi / 6
+        xx, yy = (
+            round(cx + 0.52 * r * math.cos(angle)),
+            round(cy + 0.52 * r * math.sin(angle)),
+        )
+        n = max(1, r // 4)
+        d.ellipse((xx - n, yy - n, xx + n, yy + n), fill=ink, outline=plum)
+    d.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=amber, outline=ink)
+
+
+def tape_worm(f):
+    im, d = surface(96)
+    bob = [0, 1, 0, -1][f]
+    # A cable tail curls up behind the two playback heads.
+    for i in range(9):
+        x = 86 - 3 * i
+        y = round(20 + 6 * i + 3 * math.sin(i * 0.7 + f * math.pi / 2))
+        d.ellipse((x - 7, y - 5, x + 7, y + 6), fill=ruby, outline=ink, width=2)
+        line(d, [(x - 4, y - 3), (x + 2, y - 4)], light, 2)
+    poly(
+        d,
+        [(8, 31), (23, 18), (63, 15), (79, 27), (76, 59), (59, 70), (16, 66), (6, 53)],
+        red,
+    )
+    poly(d, [(9, 31), (24, 18), (63, 16), (72, 23), (53, 26), (21, 35)], light)
+    reel(d, 30, 36, 15, f)
+    reel(d, 60, 32, 13, -f)
+    line(d, [(16, 38), (17, 49), (34, 54), (59, 48), (72, 37)], cream, 2)
+    poly(
+        d, [(14, 49), (28, 52), (61, 48), (71, 52), (64, 67), (49, 74), (22, 69)], plum
+    )
+    poly(d, [(20, 54), (35, 58), (56, 53), (62, 54), (55, 66), (36, 67), (23, 62)], ink)
+    for x, y in [(26, 56), (34, 58), (46, 57), (54, 55)]:
+        poly(d, [(x, y), (x + 5, y), (x + 1, y + 6 + bob)], cream)
+    for x in (13, 64):
+        poly(
+            d,
+            [(x, 60), (x + 7, 62), (x + 4, 77 + bob), (x - 5, 82 + bob), (x, 73)],
+            steel,
+        )
+    line(d, [(68, 17), (76, 7 + bob), (84, 9 + bob)], rim, 2)
+    d.ellipse((81, 6 + bob, 88, 13 + bob), fill=amber, outline=ink)
+    return im
+
+
+def horn(d, x, y, side, k):
+    # Flared brass mouth with a dark driver and stepped reflected light.
+    poly(
+        d,
+        [
+            (x, y - 3),
+            (x + side * 10, y - 6),
+            (x + side * 22, y - 14),
+            (x + side * 22, y + 10),
+            (x + side * 10, y + 4),
+            (x, y + 3),
+        ],
+        k,
+    )
+    xx = x + side * 22
+    d.ellipse((xx - 5, y - 14, xx + 5, y + 10), fill=plum, outline=amber, width=2)
+    line(d, [(xx, y - 7), (xx, y + 4)], ink, 2)
+
+
+def snooze_director(f):
+    im, d = surface(96)
+    bob = [0, 1, 0, -1][f]
+    for x in (33, 61):
+        poly(
+            d,
+            [
+                (x, 61),
+                (x + 6, 62),
+                (x + 12, 83),
+                (x + 10, 88),
+                (x - 8, 88),
+                (x - 7, 81),
+                (x + 2, 80),
+            ],
+            steel,
+        )
+    for side in (-1, 1):
+        horn(d, 48 + side * 19, 31 + bob, side, orange)
+        horn(d, 48 + side * 14, 52 - bob, side, amber)
+    poly(
+        d,
+        [
+            (27, 28),
+            (33, 19),
+            (62, 19),
+            (70, 29),
+            (64, 65),
+            (54, 74),
+            (34, 69),
+            (27, 55),
+        ],
+        ruby,
+    )
+    d.ellipse((28, 24, 66, 61), fill=cream, outline=ink, width=2)
+    d.arc((31, 27, 63, 58), 185, 355, fill=tan, width=3)
+    for x, y in [(48, 28), (61, 41), (47, 55), (34, 41)]:
+        rect(d, (x - 1, y - 1, x + 1, y + 1), shade)
+    line(d, [(37, 34), (46, 40), (54, 33 + bob)], ink, 3)
+    d.ellipse((43, 37, 49, 43), fill=red, outline=ink)
+    rect(d, (36, 62, 58, 66), ink)
+    for x in range(38, 58, 4):
+        rect(d, (x, 63, x + 1, 65), amber)
+    poly(d, [(32, 20), (39, 10), (55, 10), (63, 20)], steel)
+    rect(d, (35, 9 + bob, 59, 14 + bob), red, ink)
+    rect(d, (38, 9 + bob, 56, 10 + bob), light)
+    line(d, [(48, 9), (50, 4), (55, 3)], amber, 2)
+    return im
+
+
+def spool_diver(f):
+    im, d = surface(40)
+    for side in (-1, 1):
+        poly(
+            d,
+            [
+                (20 + side * 7, 17),
+                (20 + side * 17, 12),
+                (20 + side * 16, 23),
+                (20 + side * 7, 28),
+            ],
+            steel,
+        )
+    poly(d, [(9, 14), (16, 7), (27, 9), (31, 17), (28, 30), (20, 35), (12, 29)], ruby)
+    reel(d, 20, 18, 8, f)
+    rect(d, (16, 28, 24, 30), light)
+    return im
+
+
+def bellhop(f):
+    im, d = surface(40)
+    bob = [0, 1, 0, -1][f]
+    poly(
+        d,
+        [
+            (6, 23),
+            (12, 19),
+            (13, 12),
+            (18, 7),
+            (23, 7),
+            (28, 13),
+            (29, 19),
+            (35, 24),
+            (32, 28),
+            (9, 28),
+        ],
+        orange,
+    )
+    d.arc((13, 8, 27, 24), 184, 312, fill=cream, width=2)
+    rect(d, (13, 18, 27, 21), ink)
+    rect(d, (18 + bob, 19, 22 + bob, 20), red)
+    rect(d, (10, 24, 32, 26), amber)
+    d.ellipse((17 + bob, 28, 23 + bob, 34), fill=steel, outline=ink)
+    return im
+
+
 sprites = {}
 for name in [
     "nell",
@@ -460,6 +624,13 @@ for name in [
     sprites[name] = [crate(f) if name == "crate" else fn(name, f) for f in range(4)]
 sprites["wing"] = [wing(f) for f in range(4)]
 sprites["relay"] = [relay(f) for f in range(4)]
+for name, draw_frame in [
+    ("worm", tape_worm),
+    ("director", snooze_director),
+    ("spool", spool_diver),
+    ("chime", bellhop),
+]:
+    sprites[name] = [draw_frame(f) for f in range(4)]
 w = 384
 h = sum(frames[0].height for frames in sprites.values())
 atlas = Image.new("RGBA", (w, h))
@@ -483,6 +654,10 @@ for name, frames in sprites.items():
         "rover",
         "relay",
         "wing",
+        "worm",
+        "director",
+        "spool",
+        "chime",
     ]:
         frames[0].save(out / (name + ".png"))
 atlas.save(out / "atlas.png", optimize=True)

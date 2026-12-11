@@ -1,4 +1,4 @@
-"""Render the two seven-second campaign handoffs from the cabinet artwork."""
+"""Render the seven-second campaign handoffs from the cabinet artwork."""
 
 import math
 import subprocess
@@ -26,7 +26,24 @@ from PIL import Image, ImageDraw, ImageOps
 
 FPS, SECONDS = 12, 7
 orbit = Image.open(ART / "shift-2.webp").convert("RGB")
+vault, summit = [Image.open(ART / f"shift-{i}.webp").convert("RGB") for i in (3, 4)]
 stories = {
+    "restore": [
+        ("ORBITAL BRIDGE", "Morning is free.", "Then the backup restores yesterday."),
+        (
+            "PELAGIC VAULT",
+            "Found the master reel.",
+            "Nell follows the fibre to the seabed.",
+        ),
+    ],
+    "airtime": [
+        ("PELAGIC VAULT", "One original morning.", "Nell reels it in."),
+        (
+            "DAWN TRANSMITTER",
+            "The city is still asleep.",
+            "Someone put the summit on snooze.",
+        ),
+    ],
     "forwarding": [
         ("GRAVEYARD SHIFT", "One last ticket.", "The printer spits out an address."),
         ("COOLING HALL 7", "Same ticket. Warm ink.", "Nell follows the paper trail."),
@@ -49,7 +66,12 @@ def frame(story, t, size):
     cut = int(t >= 3.5)
     beat = t - cut * 3.5
     first = story == "forwarding"
-    source = [roof, hall][cut] if first else [hall, orbit][cut]
+    source = {
+        "forwarding": (roof, hall),
+        "reservation": (hall, orbit),
+        "restore": (orbit, vault),
+        "airtime": (vault, summit),
+    }[story][cut]
     panel = 76
     scene_h = h - panel
     center = (0.53 + 0.06 * math.sin(beat * 0.5), 0.42)
@@ -60,7 +82,38 @@ def frame(story, t, size):
     scale = min(w / 330, scene_h / 175)
     x, y = int(w * 0.63), feet - int(42 * scale)
     nell = int(w * 0.28 + min(2.8, beat) * 6)
-    if first:
+    if story == "restore":
+        if not cut:
+            sprite(im, "calendar", 0, x, feet, 113 * scale)
+            for i in range(4):
+                px = int(x - (i * 21 + beat * 34) % max(60, (x - nell)))
+                d.polygon([(px, y), (px + 8, y - 5), (px + 8, y + 5)], fill=GOLD)
+        else:
+            sprite(im, "worm", beat * 5, x, feet, 125 * scale)
+            for i in range(12):
+                px = int(w * (0.07 + ((i * 0.213) % 0.86)))
+                py = int((scene_h - beat * (14 + i % 3) - i * 23) % scene_h)
+                d.ellipse((px, py, px + 3, py + 3), outline=MINT)
+    elif story == "airtime":
+        if not cut:
+            cx = int(x - min(1, beat / 2.6) * (x - nell - 10))
+            cy = int(y - 14 * math.sin(beat))
+            d.line((x + 22, feet - 9, cx, cy), fill=GOLD, width=2)
+            d.ellipse(
+                (cx - 13, cy - 13, cx + 13, cy + 13), fill=INK, outline=CREAM, width=2
+            )
+            for i in range(3):
+                a = beat * 4 + i * math.tau / 3
+                px, py = cx + int(7 * math.cos(a)), cy + int(7 * math.sin(a))
+                d.ellipse((px - 2, py - 2, px + 2, py + 2), fill=GOLD)
+        else:
+            sprite(im, "director", beat * 4, x, feet, 136 * scale)
+            for i in range(3):
+                r = int(12 + (beat * 23 + i * 11) % 35)
+                d.arc(
+                    (x - r * 2, y - r, x + r * 2, y + r), 155, 205, fill=GOLD, width=2
+                )
+    elif first:
         if not cut:
             sprite(im, "tyrant", 0, x, feet, 126 * scale)
             # A single slip leaves the printer and flutters into Nell's hands.
@@ -193,5 +246,11 @@ def render(story):
 
 
 if __name__ == "__main__":
-    for key in stories:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "dispatches", nargs="*", help="Dispatch IDs to render (default: all)"
+    )
+    for key in parser.parse_args().dispatches or stories:
         render(key)

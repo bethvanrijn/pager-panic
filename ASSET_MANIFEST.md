@@ -9,13 +9,13 @@
 | `art/storyboard.py` | `docs/art/storyboard.png` | Original eight-panel design sheet committed before the game implementation. |
 | `src/renderer.js` | Runtime canvas | Bridge decking, hazard stripes, clock, crate counters, projectiles, rings, shrapnel, damage numerals, shields and supervisor wreckage. |
 | `src/icons.js`, `src/style.css` | Cabinet controls and interface | Local SVG interface symbols, title treatment, responsive screen surrounds, menus and reports. |
-| `src/audio.js` | Runtime Web Audio | Original sequenced pulse in three registers, pager arpeggios, weapons, warning tones and destruction cues. |
+| `src/audio.js` | Runtime Web Audio | Original sequenced pulse in five registers, pager arpeggios, weapons, warning tones and destruction cues. |
 | `public/fonts/` | Self-hosted Latin WOFF2 | Press Start 2P, Barlow and IBM Plex Mono via Fontsource. The license texts accompany the files. |
 | `scripts/playtest.mjs` | `docs/playtest/` | Captures from actual browser play, cropped and encoded as WebP for publication. |
 
 ## Atlas cast
 
-Nell, developers and security engineers wear different caps and carry terminals. Desk Buddies hover on fins, Night Rovers use treads, and Pocket Gods have a faceted core. Script Kids, Desk Bots, the Hood Union, Calendar Invites, Invoice Haulers, Fork Clerks and Reply-All Swarms each occupy a named atlas row. The Fax Interceptor and tracked uplink dish have their own four-frame rows. The Ticket Tyrant, Load Bearer and Calendar God use the larger rows.
+Nell, developers and security engineers wear different caps and carry terminals. Desk Buddies hover on fins, Night Rovers use treads, and Pocket Gods have a faceted core. Script Kids, Desk Bots, the Hood Union, Calendar Invites, Invoice Haulers, Fork Clerks and Reply-All Swarms each occupy a named atlas row. The Fax Interceptor and tracked uplink dish have their own four-frame rows. Spool Divers brake on their reels and Bellhops flash their clappers. The Ticket Tyrant, Load Bearer, Calendar God, Tape Worm and Snooze Director use the larger rows.
 
 The illustration masters were generated with OpenAI image generation. All visual reference material listed in the design document stayed outside the release. To regenerate the drawn sheets, install Pillow for Python 3 and run `art/atlas.py` and `art/storyboard.py` from any working directory.
 
@@ -25,4 +25,11 @@ The illustration masters were generated with OpenAI image generation. All visual
 
 ## Campaign dispatches
 
-`art/interludes.py` animates the existing clock exchange, cooling hall, orbital bridge and sprite atlas at 12 frames per second. The two seven-second films each have a six-note synth cue, English captions, a downloadable H.264/AAC master and separately composed landscape and portrait frame sheets. Run the script with the same Python environment and FFmpeg used for the opening short. The outputs live in `public/media/forwarding/` and `public/media/reservation/`.
+`art/interludes.py` animates all five locations and the sprite atlas at 12 frames per second. The four seven-second films each have a six-note synth cue, English captions, a downloadable H.264/AAC master and separately composed landscape and portrait frame sheets. Run the script with the same Python environment and FFmpeg used for the opening short. The outputs live in `public/media/forwarding/`, `public/media/reservation/`, `public/media/restore/` and `public/media/airtime/`.
+
+## Expansion illustrations
+
+The built-in OpenAI image generator produced two standalone backgrounds. Each shipped landscape is 1200 × 675 WebP. The shared prompt requested a wide 16-bit pixel-art arcade background with strong silhouettes on both sides, an open center receding to the horizon, crisp stepped pixels, and no characters, lettering or HUD.
+
+- **Cold Storage.** “An abyssal municipal cold-storage vault on the ocean floor. Submerged ranks of enormous magnetic tape reels in bronze pressure housings, kilometers of dark fibre, oval submersible work lights, long strands of kelp, schools of tiny glowing fish in a vast cobalt abyss. Silver cyan and lavender lights and a tiny yellow submarine for scale. Moody quiet blue water, black violet shadows.” [Shipped illustration](public/art/shift-3.webp)
+- **Good Morning, World.** “A colossal municipal dawn-broadcast tower on a mountain summit above a sea of clouds. Huge brass horn loudspeakers and radio masts flanking an industrial rooftop catwalk, miles of city waking in the valley, tangerine sun with crimson and apricot sky, distant indigo mountains, striped cables. A triumphant warm early morning.” [Shipped illustration](public/art/shift-4.webp)

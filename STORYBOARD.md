@@ -21,3 +21,10 @@ Each seven-second dispatch holds the clock and the crew while Nell follows the n
 | --- | --- | --- |
 | Forwarding address | The ruined Ticket Tyrant feeds out one final pink slip. Nell catches it. | In Cooling Hall 7, a rack starts printing the same slip. Someone upstairs is still issuing tickets. |
 | Out of office | The Load Bearer goes dark. One dish keeps sending a pulse. | A booking arrives on the orbital bridge. The Calendar God has reserved every tomorrow. Nell takes the uplink. |
+
+## The morning broadcast
+
+| Shift | Arrival | Boss beat |
+| --- | --- | --- |
+| 04 · Cold Storage | The orbital calendar clears. A spool turns on the seabed and restores yesterday. Nell takes a maintenance sub down to the municipal archive. | The Tape Worm plays each attack twice. Its twin reels wind in opposite directions as a second salvo follows the first. |
+| 05 · Good Morning, World | Nell brings up the master tape. The city is still asleep. High above the clouds, the dawn transmitter has routed the alarm to snooze. | The Snooze Director sweeps the antenna deck in three timed bands. Slip behind the sweep, cut its relay feeds and broadcast six o’clock. |
