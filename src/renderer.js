@@ -1,4 +1,11 @@
-import { FRONT, clamp, upgrades } from "./content.js";
+import {
+  FRONT,
+  CORE_Y,
+  CORE_RADIUS,
+  weakPointX,
+  clamp,
+  upgrades,
+} from "./content.js";
 
 const loadImage = (url) =>
   new Promise((resolve, reject) => {
@@ -401,7 +408,7 @@ export class Renderer {
         s = t.size * u * (0.65 + t.y * 0.00105),
         f = Math.floor(t.age * (t.type === "boss" ? 5 : 7) + t.id) % 4;
       this.shadow(x, y + s * 0.34, s);
-      if (t.type === "boss" && t.guard > 0) {
+      if (t.type === "boss" && (t.guard > 0 || t.linked)) {
         c.strokeStyle = "#ffcb68";
         c.lineWidth = 2;
         c.beginPath();
@@ -417,6 +424,60 @@ export class Renderer {
         t.flash > 0.055 &&
           (t.type !== "boss" || Math.floor(this.clock * 12) % 3 === 0),
       );
+      if (t.type === "boss" && !t.linked) {
+        const xx = this.x(weakPointX(t), t.y),
+          rr = 11 * u * (0.66 + (0.44 * t.y) / 405);
+        c.strokeStyle = "#29182c";
+        c.lineWidth = 4;
+        c.strokeRect(xx - rr, y - rr, rr * 2, rr * 2);
+        c.strokeStyle = "#ffcc68";
+        c.lineWidth = 2;
+        c.strokeRect(xx - rr, y - rr, rr * 2, rr * 2);
+        c.fillStyle = "#ffebaa";
+        c.fillRect(xx - 2, y - 2, 4, 4);
+      }
+      if (t.armed && t.fireIn <= 0.53 && t.y > 8 && t.y < 222) {
+        const muzzle = y + s * 0.27,
+          reach = clamp(u * 4, 3, 7);
+        c.fillStyle = "#421632";
+        c.fillRect(
+          x - reach - 2,
+          muzzle - reach - 2,
+          reach * 2 + 4,
+          reach * 2 + 4,
+        );
+        c.fillStyle = "#ff70c8";
+        c.fillRect(x - reach, muzzle - 1, reach * 2, 3);
+        c.fillStyle = "#fff0e5";
+        c.fillRect(x - 1, muzzle - reach, 3, reach * 2);
+      }
+      if (t.type === "relay") {
+        this.text(
+          t.linked ? "SHIELD LINK" : "UPLINK " + Math.ceil(t.upload) + "s",
+          x,
+          y - s * 0.51,
+          clamp(u * 9.5, 9, 15),
+          "#ffb5e1",
+          true,
+        );
+        const bw = s * 0.68;
+        c.fillStyle = "#351e32";
+        c.fillRect(x - bw / 2, y + s * 0.36, bw, 4);
+        c.fillStyle = "#ff79be";
+        c.fillRect(x - bw / 2, y + s * 0.36, (bw * t.hp) / t.max, 3);
+        if (t.linked && g.boss) {
+          c.save();
+          c.strokeStyle = "#f3a458";
+          c.globalAlpha = 0.68;
+          c.setLineDash([4, 5]);
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.moveTo(x, y - s * 0.25);
+          c.lineTo(this.x(g.boss.x, g.boss.y), this.y(g.boss.y));
+          c.stroke();
+          c.restore();
+        }
+      }
       if (t.type === "crate") {
         this.text(
           String(Math.ceil(t.hp)),
@@ -506,6 +567,39 @@ export class Renderer {
       c.fillRect(this.x(p.x, p.y), this.y(p.y), p.size * u, p.size * u);
     }
     c.globalAlpha = 1;
+    // Hostile rounds sit above the formation and effects, even at maximum crew.
+    for (const p of g.hostileShots.active) {
+      const xx = Math.round(this.x(p.x, p.y)),
+        yy = Math.round(this.y(p.y));
+      const r = Math.max(
+        3,
+        Math.round((p.r + 1) * u * (0.8 + (0.2 * p.y) / CORE_Y)),
+      );
+      this.poly(
+        [xx, yy - r - 2, xx + r + 2, yy, xx, yy + r + 2, xx - r - 2, yy],
+        "#3b1236",
+      );
+      this.poly(
+        [xx, yy - r, xx + r, yy, xx, yy + r, xx - r, yy],
+        p.heavy ? "#ff329d" : "#ff64ca",
+      );
+      const core = Math.max(2, Math.round(r * 0.65));
+      c.fillStyle = "#fff1ec";
+      c.fillRect(xx - core / 2, yy - core / 2, core, core);
+    }
+    const cx = this.x(g.x, CORE_Y),
+      cy = this.y(CORE_Y),
+      cr = Math.max(4, CORE_RADIUS * u);
+    this.poly(
+      [cx, cy - cr - 2, cx + cr + 2, cy, cx, cy + cr + 2, cx - cr - 2, cy],
+      "#10172b",
+    );
+    this.poly(
+      [cx, cy - cr, cx + cr, cy, cx, cy + cr, cx - cr, cy],
+      g.coreGrace > 0 ? "#ffcb79" : "#87fff2",
+    );
+    c.fillStyle = "#fff8e1";
+    c.fillRect(cx - 1.5, cy - 1.5, 3, 3);
     for (const p of this.popups)
       this.text(
         p.text,

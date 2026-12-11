@@ -7,32 +7,27 @@ import {
   shifts,
   enemies,
   upgrades,
+  weakPointX,
 } from "./content.js";
-import { addEnemy, spawnBoss, spawnWave, crate, dropPair } from "./waves.js";
+import {
+  addEnemy,
+  spawnBoss,
+  spawnWave,
+  crate,
+  dropPair,
+  addRelay,
+  incident,
+} from "./waves.js";
 
-class ShotPool {
-  constructor(max) {
-    this.max = max;
-    this.active = [];
-    this.free = [];
-  }
-  add(data) {
-    if (this.active.length >= this.max) return;
-    this.active.push(Object.assign(this.free.pop() || {}, data));
-  }
-  sweep() {
-    let w = 0;
-    for (const p of this.active) {
-      if (p.dead) this.free.push(p);
-      else this.active[w++] = p;
-    }
-    this.active.length = w;
-  }
-  clear() {
-    this.free.push(...this.active);
-    this.active.length = 0;
-  }
-}
+import {
+  ShotPool,
+  enemyVolley,
+  bossVolley,
+  curtain,
+  advanceFire,
+} from "./fire.js";
+import { advanceAssault, resolvePressure } from "./assault.js";
+
 const kinds = {
   hire: "dev",
   ai: "agent",
@@ -57,6 +52,15 @@ export class ShiftRun {
     this.aim = 0;
     this.direction = 0;
     this.invul = 0;
+    this.coreGrace = 0;
+    this.coreHits = 0;
+    this.hostileFired = 0;
+    this.relaysCut = 0;
+    this.assaults = 0;
+    this.assaultLoss = 0;
+    this.assaultDamage = 0;
+    this.sinceHurt = 0;
+    this.velocity = 0;
     this.integrity = 100;
     this.shield = 0;
     this.power = 1;
@@ -70,6 +74,7 @@ export class ShiftRun {
     this.learn = 0;
     this.crew = [];
     this.shots = new ShotPool(950);
+    this.hostileShots = new ShotPool(180);
     this.targets = [];
     this.strikes = [];
     this.grid = Array.from({ length: 14 * 16 }, () => []);
@@ -85,9 +90,20 @@ export class ShiftRun {
   get level() {
     return shifts[this.chapter];
   }
+  get leg() {
+    return this.level.legs[this.legIndex];
+  }
   startChapter(ch) {
     this.chapter = ch;
     this.time = 0;
+    this.assault = null;
+    this.assaultNo = 0;
+    this.legIndex = 0;
+    this.incidentNo = 0;
+    this.incidentIn = 6;
+    this.velocity = 0;
+    this.coreGrace = 0;
+    this.hostileShots.clear();
     this.waveNo = 0;
     this.dropNo = 0;
     this.waveIn = 1.1;
@@ -104,8 +120,8 @@ export class ShiftRun {
     if (ch === 0 && !this.lap) {
       crate(this, "hire", 0, 171, 3);
       for (let i = 0; i < 3; i++) {
-        addEnemy(this, "kid", -106 + i * 16, 92 - i * 14);
-        addEnemy(this, "drone", 100 + i * 17, 45 - i * 12);
+        addEnemy(this, "kid", -106 + i * 16, 92 - i * 14, 0, i === 0);
+        addEnemy(this, "drone", 100 + i * 17, 45 - i * 12, 0, i === 1);
       }
     } else {
       crate(this, ch === 1 ? "ai" : "oracle", 0, 105, 4 + ch * 2);
@@ -155,21 +171,22 @@ export class ShiftRun {
     } else if (type === "repair")
       this.integrity = Math.min(100, this.integrity + n);
     else if (type === "purge") {
+      this.hostileShots.clear();
       for (const t of [...this.targets])
         if (t.type === "enemy" && !t.dead) this.damage(t, 1e4, false);
-    } else if (type === "shield") this.shield = Math.min(15, this.shield + n);
+    } else if (type === "shield") this.shield = Math.min(6, this.shield + n);
     else
       this[type] = Math.min(
         {
-          rate: 3.2,
+          rate: 2.65,
           speed: 2.4,
           pierce: 4,
           splash: 3,
           crit: 0.8,
           side: 3,
-          regen: 2,
-          learn: 0.32,
-          power: 22,
+          regen: 0.9,
+          learn: 0.085,
+          power: 7,
         }[type],
         this[type] + n,
       );
@@ -182,19 +199,45 @@ export class ShiftRun {
     });
   }
   damage(t, amount, crit) {
-    if (t.dead || (t.type === "boss" && (t.y < 68 || t.guard > 0))) return;
+    if (t.dead || (t.type === "boss" && (t.y < 68 || t.linked || t.guard > 0)))
+      return;
     t.hp -= amount;
     t.flash = 0.09;
     this.emit("impact", { x: t.x, y: t.y, crit, amount, kind: t.type });
-    if (t.type === "boss" && t.phase === 1 && t.hp <= t.max * 0.48) {
-      t.hp = t.max * 0.48;
-      t.phase = 2;
-      t.guard = 1.5;
-      t.attack = 0.05;
-      this.emit("phase", { text: "Second phase" });
+    if (t.type === "boss") {
+      const threshold =
+        t.phase === 1
+          ? 0.55
+          : t.kind === "calendar" && t.phase === 2
+            ? 0.24
+            : 0;
+      if (threshold && t.hp <= t.max * threshold) {
+        t.hp = t.max * threshold;
+        t.phase++;
+        t.guard = 0.6;
+        t.attack = 0.35;
+        t.fireIn = 0.65;
+        t.linked = true;
+        const lanes = this.chapter === 0 ? [t.x > 0 ? -112 : 112] : [-118, 118];
+        for (const x of lanes) addRelay(this, x, true);
+        this.emit("phase", { text: "Cut the shield relays" });
+      }
     }
     if (t.hp > 0) return;
     t.dead = true;
+    if (t.type === "relay") {
+      this.relaysCut++;
+      this.score += 250 * (this.lap + 1);
+      this.emit("burst", { x: t.x, y: t.y, kind: "enemy" });
+      if (
+        t.linked &&
+        !this.targets.some((a) => a.type === "relay" && a.linked && !a.dead)
+      ) {
+        this.boss.linked = false;
+        this.emit("exposed");
+      }
+      return;
+    }
     if (t.type === "crate") {
       if (t.pair !== undefined)
         for (const other of this.targets)
@@ -216,7 +259,12 @@ export class ShiftRun {
       this.phase = "clear";
       this.nextShift = 2.3;
       this.strikes.length = 0;
+      this.hostileShots.clear();
       return;
+    }
+    if (t.assault) {
+      this.assault.remaining--;
+      this.assault.stopped++;
     }
     this.kills++;
     this.score += enemies[t.kind].points * (this.lap + 1);
@@ -232,8 +280,35 @@ export class ShiftRun {
         );
     }
   }
-  hurt(amount, contact) {
+  hitCore(amount) {
+    if (this.coreGrace > 0) return;
+    this.coreGrace = 0.82;
+    this.coreHits++;
+    this.sinceHurt = 0;
+    if (this.shield > 0) {
+      this.shield--;
+      this.emit("hurt", {
+        x: this.x,
+        y: FRONT,
+        text: "Shield −1",
+        contact: true,
+      });
+      return;
+    }
+    const lost = Math.min(
+      this.crew.length - 1,
+      Math.ceil(this.crew.length * 0.07),
+    );
+    if (lost) {
+      this.crew.length -= lost;
+      this.lost += lost;
+      this.layout();
+    }
+    this.hurt(amount, false, lost ? "Crew −" + lost : "");
+  }
+  hurt(amount, contact, extra = "") {
     if (contact && this.invul > 0) return;
+    this.sinceHurt = 0;
     if (contact) this.invul = 0.37;
     let label = "Clock −" + amount;
     if (contact && this.shield > 0) {
@@ -245,7 +320,12 @@ export class ShiftRun {
       this.layout();
       label = "Crew −1";
     } else this.integrity = Math.max(0, this.integrity - amount);
-    this.emit("hurt", { x: this.x, y: FRONT, text: label, contact });
+    this.emit("hurt", {
+      x: this.x,
+      y: FRONT,
+      text: extra ? label + " · " + extra : label,
+      contact,
+    });
     if (this.integrity <= 0 && this.phase === "playing") {
       this.phase = "defeat";
       this.emit("defeat");
@@ -298,10 +378,51 @@ export class ShiftRun {
         this.moveBoss(t, dt);
         continue;
       }
+      if (t.type === "relay") {
+        t.y = Math.min(137, t.y + dt * 58);
+        if (t.y > 67) {
+          this.arm(t, dt, 2.55);
+          if (!t.linked) {
+            t.upload -= dt;
+            if (t.upload <= 0) {
+              t.dead = true;
+              this.emit("upload", { x: t.x, y: t.y });
+              this.hurt(12 + this.chapter * 2, false);
+            }
+          }
+        }
+        if (this.phase === "defeat") return;
+        continue;
+      }
       if (t.type === "crate") {
         t.y += dt * 32;
         if (t.y > FRONT + 20) t.dead = true;
         continue;
+      }
+      if (t.assault) {
+        if (t.flankTarget !== undefined && t.age < 1.4) {
+          t.x += clamp(t.flankTarget - t.x, -126 * dt, 126 * dt);
+        } else t.x = clamp(t.x + t.drift * t.speed * dt, -182, 182);
+        t.y += t.speed * dt * (t.y > 215 ? 1.25 : 1);
+        if (t.armed && t.y > 15 && t.y < 190) this.arm(t, dt, 3.5);
+        const contact =
+          t.y >= FRONT - 5 &&
+          t.y < FRONT + 24 &&
+          Math.abs(t.x - this.x) < this.half + t.r + 7;
+        if (contact || t.y > 397) {
+          t.dead = true;
+          this.assault.remaining--;
+          if (contact) this.assault.contact += t.weight;
+          else this.assault.leaks += t.weight;
+        }
+        continue;
+      }
+      if (t.kind === "wing") {
+        t.x = t.base - Math.sign(t.base) * t.age * 97;
+        if (t.x * Math.sign(t.base) < -207) {
+          t.dead = true;
+          continue;
+        }
       }
       if (t.kind === "hacker")
         t.x = clamp(t.base + Math.sin(t.age * 1.7 + t.phase) * 34, -184, 184);
@@ -315,6 +436,12 @@ export class ShiftRun {
         dt *
         t.speed *
         (t.kind === "wisp" && Math.cos(t.age * 2.7 + t.phase) > 0.7 ? 1.32 : 1);
+      if (t.armed && Math.abs(t.x) <= 180 && t.y > 8 && t.y < 222)
+        this.arm(
+          t,
+          dt,
+          t.kind === "wing" ? 1.38 : t.kind === "tank" ? 2.85 : 3.95,
+        );
       const contact =
         t.y >= FRONT - 5 &&
         t.y < FRONT + 28 &&
@@ -326,6 +453,13 @@ export class ShiftRun {
       if (this.phase === "defeat") break;
     }
   }
+  arm(t, dt, reload) {
+    t.fireIn -= dt;
+    if (t.fireIn <= 0) {
+      enemyVolley(this, t);
+      t.fireIn = reload / (1 + Math.min(0.5, this.lap * 0.07));
+    }
+  }
   moveBoss(t, dt) {
     t.y = Math.min(97, t.y + dt * 53);
     t.x =
@@ -333,10 +467,18 @@ export class ShiftRun {
       (this.chapter === 0 ? 85 : 112);
     t.guard = Math.max(0, t.guard - dt);
     if (t.y < 80) return;
+    t.fireIn -= dt;
+    if (t.fireIn <= 0) {
+      t.volley++;
+      bossVolley(this, t);
+      t.fireIn =
+        (t.phase === 1 ? 1.82 : t.phase === 2 ? 1.38 : 1.13) /
+        (1 + Math.min(0.45, this.lap * 0.07));
+    }
     t.attack -= dt;
     if (t.attack <= 0) {
       t.stamp++;
-      const windup = t.phase === 2 ? 0.94 : 1.28;
+      const windup = t.phase >= 2 ? 1.04 : 1.28;
       const pos = clamp(
         this.x + (this.chapter === 1 ? Math.sin(t.stamp) * 16 : 0),
         -166,
@@ -358,7 +500,7 @@ export class ShiftRun {
           total: windup + 0.42,
           hit: false,
         });
-      if (this.chapter === 2 && t.phase === 2)
+      if (this.chapter === 2 && t.phase >= 2)
         this.strikes.push({
           x: pos < 0 ? 103 : -103,
           half: 36,
@@ -367,7 +509,7 @@ export class ShiftRun {
           hit: false,
         });
       this.emit("warn", { x: pos, y: FRONT });
-      t.attack = t.phase === 2 ? 2.4 : 3.5;
+      t.attack = t.phase >= 2 ? 3.3 : 4.6;
     }
   }
   updateShots(dt) {
@@ -396,7 +538,13 @@ export class ShiftRun {
           Math.abs(p.x - t.x) > t.r * (p.homing ? 1.18 : 1)
         )
           continue;
-        this.damage(t, p.dam, p.crit);
+        if (t.type !== "boss" || Math.abs(p.x - weakPointX(t)) < 12) {
+          this.damage(
+            t,
+            t.type === "boss" ? Math.min(p.dam, p.crit ? 6 : 4) : p.dam,
+            p.crit,
+          );
+        }
         p.last = t.id;
         if (this.splash && t.type !== "crate")
           for (const a of bucket) {
@@ -423,7 +571,7 @@ export class ShiftRun {
           this.phase = "victory";
           this.emit("victory");
         } else {
-          this.integrity = Math.min(100, this.integrity + 20);
+          this.integrity = Math.min(100, this.integrity + 14);
           this.startChapter(this.chapter + 1);
         }
       }
@@ -433,37 +581,65 @@ export class ShiftRun {
     this.elapsed += dt;
     this.time += dt;
     this.invul = Math.max(0, this.invul - dt);
-    this.integrity = Math.min(100, this.integrity + this.regen * dt);
-    this.power = Math.min(22, this.power + this.learn * dt);
+    this.coreGrace = Math.max(0, this.coreGrace - dt);
+    this.sinceHurt += dt;
+    if (this.sinceHurt > 5)
+      this.integrity = Math.min(100, this.integrity + this.regen * dt);
+    this.power = Math.min(7, this.power + this.learn * dt);
     const edge = LIMIT - this.half,
       speed = 360 * this.speed;
     if (this.direction) this.aim = this.x + this.direction * speed * dt;
     this.aim = clamp(this.aim, -edge, edge);
+    const oldX = this.x;
     this.x += clamp(this.aim - this.x, -speed * dt, speed * dt);
+    this.velocity = (this.x - oldX) / dt;
+    const nextLeg = this.level.legs[this.legIndex + 1];
+    if (nextLeg && this.time >= nextLeg.at) {
+      this.legIndex++;
+      this.incidentIn = 2.4;
+      this.incidentNo = 0;
+      this.emit("leg", { name: this.leg.name, index: this.legIndex });
+    }
     this.waveIn -= dt;
     this.dropIn -= dt;
-    if (!this.boss && this.time >= this.level.at) spawnBoss(this);
-    if (this.waveIn <= 0) {
+    if (!this.boss) advanceAssault(this, dt);
+    if (!this.boss && !this.assault && this.time >= this.level.at)
+      spawnBoss(this);
+    if (!this.boss && !this.assault && this.leg.incident !== "none") {
+      this.incidentIn -= dt;
+      if (this.incidentIn <= 0) {
+        incident(this);
+        this.incidentIn = 11.5 - this.chapter * 1.2;
+      }
+    }
+    if (!this.assault && this.waveIn <= 0) {
       spawnWave(this, !!this.boss);
       this.waveIn = this.boss
-        ? 5.9
-        : Math.max(1.0, this.level.wave - this.lap * 0.12);
+        ? 4.9
+        : Math.max(
+            1.0,
+            this.level.wave - this.legIndex * 0.12 - this.lap * 0.12,
+          );
     }
-    if (this.dropIn <= 0) {
+    if (!this.assault && this.dropIn <= 0) {
       dropPair(this);
-      this.dropIn = this.boss ? 10 : 8.5;
+      this.dropIn = this.boss ? 14 : this.dropNo <= 2 ? 9 : 12.5;
     }
     this.moveTargets(dt);
+    if (this.phase === "defeat") return;
+    resolvePressure(this, dt);
     if (this.phase === "defeat") return;
     for (const s of this.strikes) {
       s.remaining -= dt;
       if (!s.hit && s.remaining <= 0) {
         s.hit = true;
-        if (Math.abs(this.x - s.x) <= s.half + 4) this.hurt(15, true);
+        if (Math.abs(this.x - s.x) <= s.half + 4) this.hitCore(18);
         this.emit("stamp", { x: s.x, y: FRONT });
       }
     }
     this.strikes = this.strikes.filter((s) => s.remaining > -0.25);
+    if (this.phase === "defeat") return;
+    advanceFire(this, dt);
     if (this.phase === "defeat") return;
     this.volleys(dt);
     this.updateShots(dt);

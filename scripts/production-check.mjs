@@ -23,7 +23,28 @@ try {
       if (r.status() >= 400) errors.push(r.status() + " " + r.url());
     });
     assert.ok((await p.goto(url)).ok());
-    await p.getByRole("button", { name: "Start shift", exact: true }).click();
+    await p.getByRole("button", { name: "Mute audio" }).click();
+    await p.getByRole("button", { name: "Watch intro" }).click();
+    await p.waitForFunction(
+      () => {
+        const film = document.querySelector("#intro-film");
+        return (
+          film?.muted &&
+          film.videoWidth === 1280 &&
+          film.currentTime > 0.2 &&
+          film.duration >= 13
+        );
+      },
+      null,
+      { timeout: 12000 },
+    );
+    await p
+      .getByRole("dialog")
+      .getByRole("button", { name: "Start shift" })
+      .click();
+    await p.waitForFunction(
+      () => document.querySelector("#intro-film")?.paused,
+    );
     await p.waitForFunction(
       () => Number(document.querySelector("#crew").textContent) >= 5,
       null,

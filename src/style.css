@@ -1150,3 +1150,58 @@ a {
     font-size: 8px;
   }
 }
+
+#route-meter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: #372b38;
+  pointer-events: none;
+}
+#route-meter i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+
+#bossbar.assault {
+  border-color: #be784d;
+}
+.assault .boss-track i {
+  background: #ffc660;
+}
+.intro-button {
+  background: #1d1b2ce3;
+  border: 1px solid #ac9589;
+  color: #fff1cb;
+  border-radius: 3px;
+  padding: 10px 14px;
+  font: 600 15px var(--sans);
+  min-height: 40px;
+}
+.intro-button:hover {
+  border-color: #ffc660;
+  color: #ffc660;
+}
+dialog.cinema {
+  width: min(850px, calc(100% - 24px));
+}
+.cinema video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: block;
+  background: #141322;
+}
+.film-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  gap: 12px;
+}
+.film-actions a {
+  color: #ffce83;
+  font: 14px var(--sans);
+}

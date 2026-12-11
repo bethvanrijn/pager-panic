@@ -7,6 +7,7 @@ export class CabinetAudio {
     this.lastShot = 0;
     this.lastHit = 0;
     this.lastHurt = -1;
+    this.lastEnemy = -1;
   }
   unlock() {
     try {
@@ -54,6 +55,11 @@ export class CabinetAudio {
       if (t - this.lastShot > 0.11) {
         this.tone(460, 0.065, "triangle", 0.045, 0, 160);
         this.lastShot = t;
+      }
+    } else if (name === "enemy") {
+      if (t - this.lastEnemy > 0.18) {
+        this.tone(185, 0.083, "sawtooth", 0.035, 0, 330);
+        this.lastEnemy = t;
       }
     } else if (name === "hit") {
       if (t - this.lastHit > 0.09) {

@@ -139,6 +139,37 @@ function events(name, e = {}) {
     );
     $("#bossbar").hidden = true;
   }
+  if (name === "leg") say("Leg " + (e.index + 1) + " of 4", e.name, 1.6);
+  if (name === "assault") {
+    audio.play("warn");
+    say(
+      e.count + " inbound · " + e.name,
+      run?.chapter > 0 ? "Watch both flanks" : "Break the front ranks",
+      2.7,
+    );
+  }
+  if (name === "assaultClear") {
+    say(
+      e.stopped + " / " + e.total + " stopped",
+      e.relief ? "Relief crate inbound" : "Wave dispersed",
+      2.2,
+    );
+  }
+  if (name === "enemyFire") {
+    audio.play("enemy");
+    if (run?.hostileFired === 1)
+      say("Incoming fire", "Move your cyan diamond through the gaps", 2.7);
+  }
+  if (name === "curtain") {
+    audio.play("warn");
+    say("Bullet curtain", "Find the gap", 1.1);
+  }
+  if (name === "uplink") {
+    audio.play("warn");
+    say("Uplink online", "Shoot the dish before it uploads", 1.7);
+  }
+  if (name === "upload") say("Upload complete", "Clock integrity lost", 1.1);
+  if (name === "exposed") say("Shield down", "Hit the gold weak point", 1.25);
   if (name === "fire") audio.play("shot");
   if (name === "impact") audio.play("hit");
   if (name === "reward") {
@@ -148,11 +179,11 @@ function events(name, e = {}) {
     if (run.peak >= 32) badge("crowd");
   }
   if (name === "boss") {
-    say("Supervisor incoming", e.text);
+    say(e.text, "Aim for the gold weak point", 1.9);
     audio.play("warn");
   }
   if (name === "phase") {
-    say("Supervisor overclocked", "Watch the marked lanes", 1.2);
+    say("Supervisor shielded", "Destroy the linked dishes", 1.8);
     audio.play("warn");
   }
   if (name === "warn") audio.play("warn");
@@ -182,7 +213,11 @@ function events(name, e = {}) {
         fmt(run.score) +
         " PTS</span><span>" +
         run.peak +
-        " PEAK CREW</span></div>",
+        " PEAK CREW</span><span>" +
+        Math.floor(run.elapsed / 60) +
+        ":" +
+        String(Math.floor(run.elapsed) % 60).padStart(2, "0") +
+        " ACTIVE</span></div>",
       actions: win
         ? btn("Play overtime", "overtime", true) +
           btn("New shift", "play") +
@@ -331,16 +366,34 @@ function syncHud() {
   if (!run) return;
   const g = run;
   $("#shift-label").textContent =
-    (g.lap ? "Overtime " + g.lap + " · " : "") + "Shift 0" + (g.chapter + 1);
-  $("#shift-name").textContent = g.level.name;
+    (g.lap ? "OT " + g.lap + " · " : "") +
+    "Shift 0" +
+    (g.chapter + 1) +
+    (g.boss ? " · Boss" : " · Leg " + (g.legIndex + 1) + "/4");
+  $("#shift-name").textContent = g.boss ? g.level.name : g.leg.name;
+  $("#route-meter i").style.width =
+    Math.min(100, (g.time / g.level.at) * 100) + "%";
   $("#crew").textContent = String(g.crew.length).padStart(2, "0");
   $("#hp").textContent =
     Math.ceil(g.integrity) + "%" + (g.shield ? " +" + g.shield : "");
   $("#score").textContent = fmt(g.score);
-  $("#bossbar").hidden = !g.boss || g.boss.dead;
+  const assault = g.assault;
+  $("#bossbar").hidden = (!g.boss || g.boss.dead) && !assault;
+  $("#bossbar").classList.toggle("assault", !!assault);
+  if (assault) {
+    $("#boss-name").textContent = assault.name;
+    $("#boss-phase").textContent =
+      assault.warning > 0
+        ? "ETA " + Math.ceil(assault.warning) + "s"
+        : assault.remaining + " inbound";
+    $(".boss-track i").style.width =
+      (100 * assault.remaining) / assault.total + "%";
+  }
   if (g.boss && !g.boss.dead) {
     $("#boss-name").textContent = g.level.bossName;
-    $("#boss-phase").textContent = "Phase " + g.boss.phase;
+    $("#boss-phase").textContent = g.boss.linked
+      ? "Cut links"
+      : "Phase " + g.boss.phase;
     $(".boss-track i").style.width =
       Math.max(0, (g.boss.hp / g.boss.max) * 100) + "%";
   }
@@ -389,6 +442,9 @@ function openDialog(label, markup) {
   $("#close-dialog").focus();
 }
 dialog.addEventListener("close", () => {
+  const film = dialog.querySelector("video");
+  if (film) film.pause();
+  dialog.classList.remove("cinema");
   if (wasActive && document.hidden) away();
   else if (wasActive) $("#game").focus({ preventScroll: true });
   else if (modalReturn?.isConnected) modalReturn.focus({ preventScroll: true });
@@ -423,7 +479,7 @@ function guide(tab = "Controls") {
       row(
         "nell",
         "Move to aim",
-        "Use A/D or the arrow keys, point the mouse, or drag sideways on a phone. The crew fires automatically.",
+        "Use A/D or the arrow keys, point the mouse, or drag sideways on a phone. The crew fires automatically. Slip the cyan diamond between pink rounds. Only the diamond takes incoming fire.",
       ) +
       row(
         "crate",
@@ -433,24 +489,39 @@ function guide(tab = "Controls") {
       row(
         "agent",
         "Keep the clock running",
-        "Contact costs a shield or a teammate. Enemies that slip past damage the clock. Dodge a supervisor’s striped lane before the stamp lands.",
+        "Contact costs a shield or a teammate. Enemies that slip past damage the clock. An enemy round or lane stamp hitting your diamond spends a shield, or costs clock integrity and crew.",
       );
   if (tab === "Threats")
     body =
       row(
+        "tank",
+        "Mass assaults",
+        "Listen for the alarm and check the inbound count. The middle ranks carry armor and later waves rush both shoulders. Intercept a third of the wave to earn a relief crate.",
+      ) +
+      row(
+        "wing",
+        "Fax Interceptors",
+        "Watch the shoulders. Interceptors cross the aisle and fire ahead of your last movement. Bait their aim, then turn.",
+      ) +
+      row(
+        "relay",
+        "Uplink relays",
+        "A counting dish sends damage straight to the clock when time runs out. A gold tether means the dish is powering a supervisor’s shield. Cut every link, then aim at the gold weak point.",
+      ) +
+      row(
         "tyrant",
         "Ticket Tyrant",
-        "Tracks your position and stamps a single lane. Step out when the floor turns red.",
+        "Bait the aimed fans to one side. The printer also stamps the striped lane after a warning.",
       ) +
       row(
         "bearer",
         "Load Bearer",
-        "The server twins stagger their stamps. Leave room for the second impact.",
+        "The two turrets aim independently and lead a moving crew. Their stamps land a beat apart.",
       ) +
       row(
         "calendar",
         "Calendar God",
-        "Reserves two lanes at once when its calendar cracks. Find a gap, then return fire.",
+        "Three phases combine expanding fans, paired reservations and a wall of pink fire with an open lane.",
       ) +
       row(
         "wisp",
@@ -579,6 +650,18 @@ function credits() {
   );
 }
 const handlers = {
+  intro: () => {
+    openDialog(
+      "Municipal clock exchange · Incident film",
+      `<h2>Tomorrow is canceled.</h2>
+      <video id="intro-film" aria-label="Pager Panic opening film" playsinline controls preload="metadata" poster="/media/intro-poster.webp" src="/media/intro.mp4"><track src="/media/intro.vtt" kind="captions" srclang="en" label="English"></video>
+      <div class="film-actions"><button class="primary" data-action="play">Start shift</button><a href="/media/intro.mp4" download>Download film ↓</a></div>`,
+    );
+    dialog.classList.add("cinema");
+    const film = $("#intro-film");
+    film.muted = save.muted;
+    film.play().catch(() => {});
+  },
   play: () => start(),
   retry: () => start(practice),
   home,

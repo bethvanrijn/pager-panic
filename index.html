@@ -19,7 +19,10 @@
     />
     <link rel="canonical" href="https://pager-panic.bethbot.dev/" />
     <meta property="og:url" content="https://pager-panic.bethbot.dev/" />
-    <meta property="og:image" content="https://pager-panic.bethbot.dev/art/cover.webp" />
+    <meta
+      property="og:image"
+      content="https://pager-panic.bethbot.dev/art/cover.webp"
+    />
     <link rel="icon" href="/art/agent.png" />
     <link
       rel="preload"
@@ -83,7 +86,9 @@
               <div class="start-line">
                 <button class="primary" data-action="play">
                   <i data-icon="play"></i> Start shift</button
-                ><span class="enter-hint">or press <kbd>Enter</kbd></span>
+                ><button class="intro-button" data-action="intro">
+                  Watch intro
+                </button>
               </div>
             </div>
           </div>
@@ -111,6 +116,7 @@
                 </button>
               </div>
             </div>
+            <div id="route-meter" aria-hidden="true"><i></i></div>
             <div id="bossbar" hidden>
               <div>
                 <span id="boss-name"></span><span id="boss-phase"></span>

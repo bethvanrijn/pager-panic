@@ -394,6 +394,42 @@ def crate(f):
     return im
 
 
+def wing(f):
+    """Swept wings, twin thrusters and a hot-pink targeting visor."""
+    im, d = surface(40)
+    for flip in [False, True]:
+        points = [(3, 12), (12, 15), (17, 21), (16, 28), (7, 23), (2, 20)]
+        poly(d, [(39 - x if flip else x, y) for x, y in points], ruby)
+        x = 29 if flip else 8
+        rect(d, (x, 10, x + 3, 20), steel, ink)
+        rect(d, (x + 1, 8 - f % 2, x + 2, 11), light)
+    poly(d, [(19, 5), (25, 14), (24, 26), (20, 34), (15, 26), (14, 16)], red)
+    poly(d, [(19, 12), (23, 17), (20, 22), (16, 18)], ink)
+    line(d, [(17, 16), (20, 18), (22, 16)], cream)
+    rect(d, (18, 25, 21, 28), light)
+    return im
+
+
+def relay(f):
+    """An uplink on caterpillar tracks with a satellite dish and exposed coil."""
+    im, d = surface(40)
+    rect(d, (4, 24, 13, 34), shade, ink)
+    rect(d, (26, 24, 35, 34), shade, ink)
+    for x in [5, 27]:
+        for y in [26, 29, 32]:
+            rect(d, (x, y, x + 6, y), steel)
+    poly(d, [(7, 22), (12, 17), (29, 17), (34, 23), (30, 31), (11, 31)], ruby)
+    rect(d, (12, 22, 28, 28), ink)
+    for i in range(4):
+        rect(d, (14 + i * 3, 24, 15 + i * 3, 26), light if i <= f else plum)
+    rect(d, (17, 12, 22, 22), steel, ink)
+    poly(d, [(6, 9), (10, 6), (26, 14), (29, 19), (23, 21), (16, 18), (8, 14)], red)
+    line(d, [(9, 8), (25, 15)], cream, 2)
+    line(d, [(17, 13), (22, 4)], rim, 2)
+    rect(d, (21, 2, 24, 5), amber)
+    return im
+
+
 sprites = {}
 for name in [
     "nell",
@@ -422,6 +458,8 @@ for name in [
         else bot
     )
     sprites[name] = [crate(f) if name == "crate" else fn(name, f) for f in range(4)]
+sprites["wing"] = [wing(f) for f in range(4)]
+sprites["relay"] = [relay(f) for f in range(4)]
 w = 384
 h = sum(frames[0].height for frames in sprites.values())
 atlas = Image.new("RGBA", (w, h))
@@ -443,6 +481,8 @@ for name, frames in sprites.items():
         "wisp",
         "tank",
         "rover",
+        "relay",
+        "wing",
     ]:
         frames[0].save(out / (name + ".png"))
 atlas.save(out / "atlas.png", optimize=True)

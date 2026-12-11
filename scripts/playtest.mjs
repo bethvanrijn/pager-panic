@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { ShiftRun } from "../src/simulation.js";
+import { aimPilot } from "./pilot.mjs";
 import { addEnemy } from "../src/waves.js";
 
 const base = process.env.GAME_URL || "http://127.0.0.1:4287";
@@ -34,6 +35,9 @@ async function open(context) {
         for (const cb of pending) cb(time);
       }
     };
+  });
+  await page.addInitScript({
+    content: "window.pilotAim = " + aimPilot.toString(),
   });
   await page.goto(base + "/?playtest#seed=17");
   await page.evaluate(() => document.fonts.ready);
@@ -75,6 +79,19 @@ async function state(p) {
       bosses: g.bosses,
       score: g.score,
       kills: g.kills,
+      coreHits: g.coreHits,
+      hostileFired: g.hostileFired,
+      relaysCut: g.relaysCut,
+      assaults: g.assaults,
+      inbound: g.assault?.remaining,
+      massVisible: g.targets.filter((t) => t.assault && !t.dead && t.y > 38)
+        .length,
+      assaultLoss: g.assaultLoss,
+      assaultDamage: g.assaultDamage,
+      leg: g.legIndex,
+      bullets: g.hostileShots.active.length,
+      shieldLink: !!g.boss?.linked,
+      wings: g.targets.some((t) => t.kind === "wing"),
     };
   });
 }
@@ -87,22 +104,8 @@ async function launch(p) {
 }
 async function steer(p) {
   const pos = await p.evaluate(() => {
-    const { run: g, renderer: r } = window.cabinetTest,
-      targets = g.targets.filter((t) => !t.dead);
-    const rank = (t) =>
-      (t.type === "crate"
-        ? 475
-        : t.type === "boss"
-          ? 430
-          : t.y + (t.y > 280 ? 100 : 0)) -
-      Math.abs(t.x - g.x) * 0.21;
-    const t = targets.sort((a, b) => rank(b) - rank(a))[0];
-    let x = t?.x ?? g.x;
-    const lane = g.strikes.find(
-      (s) =>
-        s.remaining > 0 && s.remaining < 0.8 && Math.abs(x - s.x) < s.half + 5,
-    );
-    if (lane) x = lane.x + (lane.x > 0 ? -1 : 1) * (lane.half + 26);
+    const { run: g, renderer: r } = window.cabinetTest;
+    const x = window.pilotAim(g);
     const box = r.canvas.getBoundingClientRect();
     return {
       x: box.left + (r.x(x, 353) * box.width) / r.w,
@@ -110,7 +113,7 @@ async function steer(p) {
     };
   });
   await p.mouse.move(pos.x, pos.y);
-  await frame(p, 15);
+  await frame(p, 12);
 }
 try {
   const desktop = await browser.newContext({
@@ -147,9 +150,27 @@ try {
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   const seen = new Set();
   let g;
-  for (let i = 0; i < 1200; i++) {
+  for (let i = 0; i < 4100; i++) {
     await steer(page);
     g = await state(page);
+    seen.add("leg-" + g.chapter + "-" + g.leg);
+    if (
+      g.chapter === 2 &&
+      g.inbound > 180 &&
+      g.massVisible > 40 &&
+      !seen.has("mass-assault")
+    ) {
+      await shot(page, "mass-assault");
+      seen.add("mass-assault");
+    }
+    if (g.shieldLink && !seen.has("relay-shield")) {
+      await shot(page, "relay-shield");
+      seen.add("relay-shield");
+    }
+    if (g.wings && g.bullets >= 4 && !seen.has("crossfire")) {
+      await shot(page, "crossfire");
+      seen.add("crossfire");
+    }
     if (g.chapter === 0 && g.elapsed > 7 && !seen.has("early")) {
       await shot(page, "early");
       seen.add("early");
@@ -206,7 +227,17 @@ try {
   console.log("campaign", g, "captures", [...seen]);
   assert.equal(g.phase, "victory");
   assert.equal(g.bosses, 3);
+  assert.equal(g.assaults, 5);
+  assert.ok(seen.has("mass-assault"));
   assert.ok(g.opened > 7 && g.peak >= 16);
+  assert.ok(
+    g.elapsed >= 377 &&
+      g.hostileFired > 200 &&
+      g.relaysCut >= 5 &&
+      g.coreHits > 0,
+  );
+  assert.ok(seen.has("relay-shield") && seen.has("calendar-3"));
+  assert.equal([...seen].filter((tag) => tag.startsWith("leg-")).length, 12);
   await shot(page, "victory");
   await page.getByRole("button", { name: "Play overtime" }).click();
   await frame(page, 200);

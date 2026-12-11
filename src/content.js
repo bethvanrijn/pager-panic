@@ -1,6 +1,10 @@
 export const LANES = [-152, -76, 0, 76, 152];
 export const FRONT = 353;
+export const CORE_Y = FRONT - 9;
+export const CORE_RADIUS = 5;
 export const LIMIT = 181;
+export const weakPointX = (boss) =>
+  boss.x + (boss.phase === 1 ? -17 : boss.phase === 2 ? 19 : 0);
 export const CREW_CAP = 96;
 
 export const enemies = {
@@ -58,6 +62,15 @@ export const enemies = {
     points: 105,
     breach: 3,
   },
+  wing: {
+    name: "Fax Interceptor",
+    hp: 13,
+    speed: 35,
+    size: 42,
+    radius: 13,
+    points: 95,
+    breach: 3,
+  },
   swarm: {
     name: "Reply-All Swarm",
     hp: 3,
@@ -84,10 +97,10 @@ export const upgrades = {
   parallel: ["Twin Thread", "Extra side bolts", "side", 1],
   oracle: ["Pocket Gods", "+4 oracle units", "oracle", 4],
   union: ["Union Call", "+10 developers", "hire", 10],
-  purge: ["Empty Trash", "Clear the aisle", "purge", 1],
+  purge: ["Empty Trash", "Clear hostiles and incoming shots", "purge", 1],
   coffee: ["Cold Brew", "Movement +35%", "speed", 0.35],
-  backup: ["Hot Backup", "Auto-repair over time", "regen", 0.65],
-  loop: ["Learn Loop", "Bolts grow stronger over time", "learn", 0.07],
+  backup: ["Hot Backup", "Auto-repair over time", "regen", 0.5],
+  loop: ["Learn Loop", "Bolts grow stronger over time", "learn", 0.028],
 };
 export const shifts = [
   {
@@ -96,8 +109,17 @@ export const shifts = [
     boss: "tyrant",
     bossName: "Ticket Tyrant",
     quote: "Your ticket has been escalated.",
-    at: 35,
-    hp: 140,
+    at: 110,
+    assaults: [
+      { at: 64, name: "Reply-All Storm", rows: 6, cols: 15, speed: 74 },
+    ],
+    legs: [
+      { at: 0, name: "First Page", formation: "column", incident: "none" },
+      { at: 22, name: "Fax Alley", formation: "echelon", incident: "uplink" },
+      { at: 51, name: "Split Ticket", formation: "pincer", incident: "scan" },
+      { at: 81, name: "Office Hours", formation: "escort", incident: "mixed" },
+    ],
+    hp: 330,
     wave: 3.1,
     count: 3,
     deck: ["kid", "drone", "hacker", "tank"],
@@ -121,8 +143,23 @@ export const shifts = [
     boss: "bearer",
     bossName: "Load Bearer",
     quote: "This meeting could have been a fan.",
-    at: 41,
-    hp: 480,
+    at: 126,
+    assaults: [
+      { at: 44, name: "Rack Stampede", rows: 8, cols: 16, speed: 83 },
+      { at: 103, name: "Emergency Failover", rows: 9, cols: 18, speed: 90 },
+    ],
+    legs: [
+      { at: 0, name: "Cold Aisle", formation: "pincer", incident: "uplink" },
+      { at: 27, name: "Fan Test", formation: "echelon", incident: "curtain" },
+      { at: 59, name: "Fork Lift", formation: "escort", incident: "scan" },
+      {
+        at: 92,
+        name: "Thermal Runaway",
+        formation: "cross",
+        incident: "mixed",
+      },
+    ],
+    hp: 1250,
     wave: 2.7,
     count: 6,
     deck: ["drone", "fork", "wisp", "hacker", "tank"],
@@ -147,8 +184,28 @@ export const shifts = [
     boss: "calendar",
     bossName: "Calendar God",
     quote: "Tomorrow has a scheduling conflict.",
-    at: 46,
-    hp: 1150,
+    at: 141,
+    assaults: [
+      { at: 46, name: "Calendar Flood", rows: 11, cols: 18, speed: 94 },
+      { at: 114, name: "Everyone’s Invited", rows: 16, cols: 20, speed: 110 },
+    ],
+    legs: [
+      {
+        at: 0,
+        name: "Orbital Ingress",
+        formation: "echelon",
+        incident: "scan",
+      },
+      {
+        at: 31,
+        name: "Calendar Sync",
+        formation: "cross",
+        incident: "curtain",
+      },
+      { at: 65, name: "Last Bus", formation: "escort", incident: "uplink" },
+      { at: 102, name: "Dawn Patrol", formation: "pincer", incident: "mixed" },
+    ],
+    hp: 2800,
     wave: 2.35,
     count: 10,
     deck: ["swarm", "wisp", "tank", "fork", "hacker", "drone"],

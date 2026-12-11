@@ -1,10 +1,11 @@
 import { LANES, enemies, clamp } from "./content.js";
-export function addEnemy(g, kind, x, y, phase = 0) {
+import { curtain } from "./fire.js";
+export function addEnemy(g, kind, x, y, phase = 0, armed = false) {
   if (g.targets.length >= 310) return;
   const def = enemies[kind],
-    mult = 1 + 0.15 * g.chapter + g.lap * 0.35;
+    mult = 1 + 0.28 * g.chapter + 0.1 * g.legIndex + g.lap * 0.35;
   const hp = Math.ceil(def.hp * mult);
-  g.targets.push({
+  const enemy = {
     id: g.id++,
     type: "enemy",
     kind,
@@ -17,9 +18,13 @@ export function addEnemy(g, kind, x, y, phase = 0) {
     size: def.size,
     speed: def.speed * (1 + Math.min(0.75, g.lap * 0.085)),
     age: 0,
+    armed,
+    fireIn: kind === "wing" ? 0.54 : 0.95 + (g.id % 6) * 0.12,
     phase,
     flash: 0,
-  });
+  };
+  g.targets.push(enemy);
+  return enemy;
 }
 export function crate(g, key, x, y, hp) {
   g.targets.push({
@@ -59,56 +64,121 @@ export function dropPair(g) {
   const hp =
     3 +
     g.chapter * 4 +
-    Math.min(22, Math.floor(g.crew.length * 0.23)) +
+    Math.min(32, Math.floor(g.crew.length * 0.36)) +
     g.lap * 4;
   crate(g, a, side * LANES[1], 20, hp);
   crate(g, b, side * LANES[4], 18, hp + 1);
   for (const box of g.targets.slice(-2)) box.pair = g.dropNo;
   g.dropNo++;
 }
+export function addRelay(g, x, linked = false) {
+  const hp =
+    (linked ? [30, 95, 180] : [13, 30, 58])[g.chapter] * (1 + g.lap * 0.32);
+  g.targets.push({
+    type: "relay",
+    kind: "relay",
+    id: g.id++,
+    x,
+    y: linked ? 128 : 10,
+    r: 17,
+    size: 49,
+    hp,
+    max: hp,
+    age: 0,
+    flash: 0,
+    linked,
+    armed: true,
+    fireIn: 1.35,
+    upload: 6.8,
+  });
+}
+export function stamp(g, x, half, windup) {
+  g.strikes.push({ x, half, remaining: windup, total: windup, hit: false });
+}
+export function incident(g) {
+  const set = g.leg.incident,
+    seq = g.incidentNo++;
+  const kind = set === "mixed" ? ["uplink", "scan", "curtain"][seq % 3] : set;
+  if (kind === "uplink") {
+    addRelay(g, (seq % 2 ? 1 : -1) * (104 + g.random() * 34));
+    g.emit("uplink");
+  } else if (kind === "scan") {
+    stamp(g, clamp(g.x, -155, 155), 29 + g.chapter * 3, 1.34);
+    g.emit("warn", { x: g.x });
+  } else if (kind === "curtain") {
+    curtain(g, [-60, 0, 60][Math.floor(g.random() * 3)]);
+  }
+}
 export function spawnWave(g, escort = false) {
   const seq = g.waveNo++,
-    n = escort
-      ? 3 + g.chapter * 2
-      : Math.min(48, g.level.count + Math.floor(g.time / 10) + g.lap * 3);
-  const deck = g.level.deck,
-    center = LANES[Math.floor(g.random() * 5)],
-    kind = deck[seq % deck.length];
-  // Set-piece rushes spread across two lanes and read as a crowd at first sight.
+    deck = g.level.deck;
+  const n = Math.min(
+    40,
+    (escort ? 3 + g.chapter * 2 : g.level.count + 2 * g.legIndex) +
+      Math.min(12, g.lap * 2),
+  );
+  const center = LANES[Math.floor(g.random() * 5)],
+    sign = center < 0 ? -1 : 1;
+  const formation = escort ? "pincer" : g.leg.formation;
+  const kind = deck[seq % deck.length];
+  for (let i = 0; i < n; i++) {
+    const col = i % 5,
+      row = Math.floor(i / 5),
+      spread = (col - (Math.min(5, n - row * 5) - 1) / 2) * 17;
+    let x = center + spread,
+      y = -5 - row * 21,
+      k = kind;
+    switch (formation) {
+      case "pincer":
+        x = (i % 2 ? 1 : -1) * (126 - (Math.floor(i / 2) % 4) * 16);
+        y -= Math.floor(i / 2) * 5;
+        break;
+      case "echelon":
+        x = sign * (135 - (i % 7) * 23);
+        y -= (i % 7) * 9;
+        break;
+      case "escort":
+        x = clamp(center, -100, 100) + spread;
+        k =
+          i % 6 === 0
+            ? "tank"
+            : i % 3 === 0
+              ? "fork"
+              : deck[(seq + 1) % deck.length];
+        break;
+      case "cross":
+        x = (i % 2 ? 1 : -1) * (145 - (Math.floor(i / 2) % 4) * 14);
+        k = i % 4 === 0 ? "hacker" : "wisp";
+        y -= Math.floor(i / 2) * 8;
+        break;
+    }
+    if (k === "tank" && i % 6 !== 0) k = "drone";
+    if (k === "fork" && i % 3 !== 0) k = "kid";
+    const armed = i % 4 === 0 || (formation === "cross" && i % 4 === 1);
+    addEnemy(g, k, clamp(x, -179, 179), y, seq * 0.7 + row * 0.3, armed);
+  }
+  // Aircraft enter from the shoulder at altitude, cross the lane and depart.
+  // Alternating entry points let a player pre-aim or leave the flank to dodge.
+  if ((g.chapter > 0 || g.legIndex > 0) && seq % 3 === 1) {
+    const side = seq % 2 ? 1 : -1;
+    addEnemy(g, "wing", 208 * side, 59 + (seq % 4) * 14, 0, true);
+    if (g.chapter > 0) addEnemy(g, "wing", -220 * side, 96, 0, true);
+    if (g.chapter === 2) addEnemy(g, "wing", 244 * side, 71, 0, true);
+  }
   if (!escort && seq % 4 === 2) {
-    const anchor = center > 0 ? -94 : 94,
+    const anchor = center > 0 ? -96 : 96,
       rows = 2 + g.chapter * 2 + Math.min(3, g.lap);
     for (let r = 0; r < rows; r++)
-      for (let c = 0; c < 5; c++)
+      for (let c = 0; c < 5; c++) {
         addEnemy(
           g,
           g.chapter ? "swarm" : "kid",
           anchor + (c - 2) * 14 + (r % 2) * 7,
           -12 - r * 18,
           seq,
+          r === 0 && c === 2,
         );
-  }
-  const columns = kind === "swarm" ? 7 : Math.min(5, n);
-  for (let i = 0; i < n; i++) {
-    const col = i % columns,
-      row = Math.floor(i / columns);
-    const spread =
-      (col - (Math.min(columns, n - row * columns) - 1) / 2) *
-      (kind === "swarm" ? 15 : 21);
-    const x = clamp(center + spread + (row % 2) * 6, -180, 180);
-    const k =
-      kind === "tank" && i > Math.max(1, g.chapter)
-        ? "drone"
-        : kind === "fork" && i % 3
-          ? "kid"
-          : kind;
-    addEnemy(
-      g,
-      k,
-      x,
-      -5 - row * 23 - (kind === "swarm" ? Math.abs(spread) * 0.48 : 0),
-      seq * 0.7 + row * 0.3,
-    );
+      }
   }
 }
 export function spawnBoss(g) {
@@ -128,6 +198,10 @@ export function spawnBoss(g) {
     phase: 1,
     attack: 0.15,
     stamp: 0,
+    volley: 0,
+    fireIn: 0.7,
+    armed: true,
+    linked: false,
     guard: 0,
   };
   g.boss = boss;
