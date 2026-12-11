@@ -31,3 +31,10 @@ Desk consoles, cable runs and rack lights give the scrolling edges a human scale
 ## Production choice
 
 A fixed-step simulation in ES modules and a single Canvas 2D atlas renderer keep a small, install-free release practical. No runtime framework, asset CDN or server is required. The public website is the primary cabinet. The widescreen cabinet and portrait phone share the same combat coordinates.
+
+
+## Return fire
+
+The second release takes its dodging rhythm from Aero Fighters. Keep one cyan diamond on Nell at every crew size. A lead shot asks for a change of direction. A fan asks for a small sidestep. A curtain asks for an early commitment. Stamps use a striped lane and a timer so they read through the crowd. The recruits still have to hold a broad front when enemies reach them. [Arcade Archives Aero Fighters footage](https://www.youtube.com/watch?v=mZx4wsb2aig).
+
+Four named legs in each shift introduce these problems in different combinations. Five mass assaults interrupt the supply rhythm. Later ranks arrive from both shoulders. Surviving recruits carry forward through all three shifts and into overtime. The opening film follows Nell from an incoming page to the receipt canceling tomorrow. Players can open it from the cabinet or start the shift immediately.

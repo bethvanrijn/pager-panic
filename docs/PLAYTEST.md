@@ -1,5 +1,19 @@
 # Release playtest
 
+## Return Fire · 1.1
+
+The mouse pilot completed twelve legs, five mass assaults and three supervisors in 7:25 of active combat. It took 15 core hits, lost 28 recruits, opened 42 crates and finished with 82 survivors and 76 clock integrity. Enemies fired 873 rounds. Restarting and parking at center lost the clock in 17 seconds. A separate parked maximum-offense build lost four defenders to the final mass assault. The same build stopped every attacker when piloted.
+
+![An interceptor crosses Fax Alley as the crew fires on an uplink dish](playtest/crossfire.webp)
+
+![The orbital bridge fills with incoming ranks while the crew sweeps the left flank](playtest/mass-assault.webp)
+
+![The Calendar God powers its third phase with two satellite dishes](playtest/calendar-3.webp)
+
+The browser exercised keyboard, mouse and emulated phone touch, pause, overtime, defeat, restart, stored records and chapter selection. The dense render fixture reached 630 combined crew members, targets and shots. Its median and 95th-percentile frame intervals both measured 16.7 ms in this headless Chromium run. The opening film has native playback controls and captions. The cabinet’s Start shift button skips the film entirely.
+
+## Original 1.0 playtest
+
 The browser suite drove the desktop campaign with actual mouse movement and isolated its animation clock to make the run repeatable. It inspected game state for steering. It used the unmodified reward, damage, boss and progression rules. The phone exercise sent touch start, move and end events through Chromium’s mobile emulation.
 
 | Check | Observed result |

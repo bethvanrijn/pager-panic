@@ -15,6 +15,10 @@
 
 ## Atlas cast
 
-Nell, developers and security engineers wear different caps and carry terminals. Desk Buddies hover on fins, Night Rovers use treads, and Pocket Gods have a faceted core. Script Kids, Desk Bots, the Hood Union, Calendar Invites, Invoice Haulers, Fork Clerks and Reply-All Swarms each occupy a named atlas row. The Ticket Tyrant, Load Bearer and Calendar God use the larger rows.
+Nell, developers and security engineers wear different caps and carry terminals. Desk Buddies hover on fins, Night Rovers use treads, and Pocket Gods have a faceted core. Script Kids, Desk Bots, the Hood Union, Calendar Invites, Invoice Haulers, Fork Clerks and Reply-All Swarms each occupy a named atlas row. The Fax Interceptor and tracked uplink dish have their own four-frame rows. The Ticket Tyrant, Load Bearer and Calendar God use the larger rows.
 
-The illustration masters were generated with OpenAI image generation. All visual reference material listed in the design document stayed outside the release. To regenerate the drawn sheets, install Pillow for Python 3 and run the two scripts under `art/` from any working directory.
+The illustration masters were generated with OpenAI image generation. All visual reference material listed in the design document stayed outside the release. To regenerate the drawn sheets, install Pillow for Python 3 and run `art/atlas.py` and `art/storyboard.py` from any working directory.
+
+## Opening film
+
+`art/intro.py` animates the rooftop and server-hall paintings, Ticket Tyrant cover, crew and swarm atlas poses. It draws the cancellation receipt and generates the pager tones and music. It exports a 14-second 1280 × 720 H.264 film with AAC audio and a matching poster into `public/media/`. English captions accompany the player. The compositor requires Python, Pillow, fonttools with WOFF support, NumPy and FFmpeg.

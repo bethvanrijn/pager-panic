@@ -1,25 +1,29 @@
 # Balancing
 
-Nell fires the first three bolts down the center aisle. The first hiring crate starts partway along it. Four hires arrive together, spread the firing line and establish the reward before the first pair demands a choice. Scroll speed, fire cadence, HP and movement use simulation seconds.
+The opening staffing crate gives Nell four visible coworkers. Paired offers share a fuse. A small crew gets recruitment offers and a damaged clock increases the chance of a repair. Repairs, armor and hiring compete with offensive upgrades for time on target.
 
-| Shift | Escort window before boss | Ordinary wave interval | Supervisor durability |
-| --- | ---: | ---: | ---: |
-| Graveyard Shift | 35 s | 3.10 s | 140 |
-| Rack and Ruin | 41 s | 2.70 s | 480 |
-| Out of Office | 46 s | 2.35 s | 1,150 |
+| Shift | Combat before supervisor | Mass assaults | Boss durability |
+| --- | ---: | --- | ---: |
+| Graveyard Shift | 110 s | Reply-All Storm, 90 | 330 |
+| Rack and Ruin | 126 s | Rack Stampede, 128. Emergency Failover, 162 | 1,250 |
+| Out of Office | 141 s | Calendar Flood, 198. Everyone’s Invited, 320 | 2,800 |
 
-The wave deck alternates direct queues, weaving units, armor and splitting enemies. Every fourth wave includes a set-piece formation beginning in the opposite half of the aisle. The chapter determines its depth. A leaking invoice costs six integrity. A basic bot costs two. Contact spends a shield or one defender before integrity. A short contact grace period keeps a packed row from wiping out the entire team in one tick.
+Each shift has four legs. Echelons cross the aisle, pincers open both shoulders, escorts screen armored targets and approaching dishes have upload deadlines. The initial clock is 100. The 377 seconds in the table exclude boss fights, pauses and intermissions. Bosses persist until defeated.
 
-Model Update raises damage per bolt. Hot Silicon speeds every firing timer. Quantum Bus lets a bolt reach an additional target. Cache Burst can turn each impact into area damage. Clone Shift doubles the formation up to 96 on-screen crew. Special units add critical build options, extra damage or innate penetration. Regeneration and emergency repair allow recovery after a bad rush.
+## Fire and counterplay
 
-Supply pairs start on opposite sides and disappear together when one opens. Early pairs introduce friendly agents, rate, cloning and damage. Subsequent pairs use the chapter deck. Low integrity biases one option toward repair. A tiny surviving crew gets a hiring opportunity.
+An enemy’s muzzle lights up before release. Aim locks at release. A pink round tests Nell’s central cyan diamond. A hit spends a shield or takes clock integrity and a fraction of the current crew, followed by a short grace period. The crew’s full width still matters against incoming bodies. Large armies can dodge through narrow gaps and cover several columns with fire.
 
-Supervisors enter before becoming vulnerable. At 48 percent health each changes phase and briefly shields itself. The printer tracks one lane. The twin servers add a delayed neighboring stamp. The calendar reserves a second lane across the aisle. Each boss stays until defeated. Escort waves and supply drops continue through the fight.
+Supervisors expose a gold weak point. At 55 percent durability each deploys linked dishes. The Calendar God calls another set at 24 percent and adds a moving curtain to its fans and lane stamps. Players can draw the aimed fire away from a dish before crossing to destroy it.
 
-Between shifts, survivors carry their build forward and the clock recovers up to 20 integrity. Later starting shifts issue a modest practice crew. Overtime retains the winning build, adds up to 35 integrity and repeats the three-shift circuit with larger formations, faster escorts and tougher bosses. Random crate offers and wave locations vary across ordinary runs.
+## Mass assaults
 
-## What changed in playtest
+A 2.8-second alarm names the incoming wave and displays its headcount. Light ranks close quickly, armored ranks carry extra weight, and later formations enter from both sides. The engine admits a rank as capacity opens. The remaining counter includes incoming reinforcements. Rank contacts and leaks resolve in short groups. Clearing at least 35 percent earns a destructible relief crate tailored to the surviving crew and clock.
 
-Opening both crates made lateral sweeps an easy default. Pairing their fuses gave the aim decision a cost. The first mobile images had an empty stretch above a handful of enemies, so the opening now has two approaching groups and regular set-piece rushes. The late-game shot rate kept bosses in a continuous white flash. Tinted atlas frames, intermittent highlights and an off-aisle desktop notice preserve their faces under fire.
+In the 320-attacker test, a stationary 96-person build with capped rate, power, splash and penetration stopped 299. Four defenders and five integrity were lost. Steering the same build and seed stopped all 320. The test uses actual damage and spawn rules.
 
-The tested route can develop a large power advantage. Parking in one lane lets the clock fail quickly. The release favors a short winnable campaign, then offers harder repeated rotations. No player-retention or human difficulty distribution has been measured.
+## Repeatable runs
+
+`npm run balance` compares an aiming pilot with a pilot that also predicts projectile intersections on five fixed seeds. The aiming-only pilot lost all five. The dodging pilot won three in 440, 451 and 555 seconds of active combat. Two runs ended in the first shift. These measurements describe automated routes. Human completion times and win rates have yet to be measured.
+
+Overtime retains the surviving build and revisits all three shifts with more ranks, faster enemies and tougher supervisors. Direct chapter starts remain available for practice.

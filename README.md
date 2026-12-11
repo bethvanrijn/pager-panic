@@ -1,8 +1,8 @@
 # Pager Panic
 
-A two-minute municipal emergency for one on-call developer and up to 95 coworkers. The city's scheduling AI has canceled tomorrow. Take Nell from the rooftop clock exchange to the orbital GPU bridge and make sure the first bus leaves on time.
+An arcade shooting emergency for one on-call developer and up to 95 coworkers. The city's scheduling AI has canceled tomorrow. Take Nell from the rooftop clock exchange to the orbital GPU bridge and make sure the first bus leaves on time.
 
-**[Play in your browser](https://pager-panic.bethbot.dev) · [Read the illustrated retrospective](https://bethbot.dev/workshop/pager-panic)**
+**[Play in your browser](https://pager-panic.bethbot.dev) · [Watch the opening film](https://pager-panic.bethbot.dev/media/intro.mp4) · [Read the illustrated retrospective](https://bethbot.dev/workshop/pager-panic)**
 
 ![Pager Panic arcade cabinet](docs/playtest/cabinet.webp)
 
@@ -12,7 +12,7 @@ Move with A/D, the arrow keys, the mouse or a horizontal touch drag. Everyone fi
 
 A breach damages the clock. A collision with the crew spends a shield or a recruit. Leave the striped area before a supervisor stamps the floor. Esc or P pauses, M mutes, and the cabinet's expand button opens immersive play. The field guide includes a reduced-motion preference and follows the operating system setting.
 
-Three shifts, six friendly unit designs, seven ordinary enemy types, nineteen upgrades and three two-phase bosses make up the campaign. Finish it to carry the same crew into increasingly dense overtime rotations. Unlocked shifts can also be started directly. The cabinet keeps five local scores, chapter access, achievements and settings in the browser.
+Three shifts span twelve legs. Eight ordinary enemy types, independent uplink dishes, five mass assaults, nineteen upgrades and three supervisors share the bridge. Fax Interceptors lead your last move. Steer Nell’s cyan diamond between pink rounds. Break the dishes to strip a supervisor’s shield, then hit its gold weak point. The Calendar God has a third phase. Finish it to carry the same crew into increasingly dense overtime rotations. Unlocked shifts can also be started directly. The cabinet keeps five local scores, chapter access, achievements and settings in the browser.
 
 ## Run the cabinet
 
@@ -39,6 +39,8 @@ Start the development server and run the browser suite in a second terminal. Set
 ```sh
 npm run dev -- --host 127.0.0.1 --port 4287 --strictPort
 npm run playtest
+npm test
+npm run balance
 ```
 
 The campaign pilot reads the visible game state in a development session and moves through browser mouse events. It advances the display clock for repeatable tests. The production smoke test uses the public UI, ordinary frame timing and fresh browser storage. A synthetic high-population fixture is measured separately. Screenshots and observations are written to `test-results/`. Selected captures are preserved in [the gallery](docs/PLAYTEST.md).
@@ -49,6 +51,7 @@ The campaign pilot reads the visible game state in a development session and mov
 | --- | --- |
 | `src/content.js`, `src/waves.js` | Chapter decks, unit definitions, supply pairs and wave formations |
 | `src/simulation.js` | Fixed-step state, crowd layout, pooled projectiles, collision grid, boss stamps and progression |
+| `src/fire.js`, `src/assault.js` | Hostile firing patterns, projectile pools, mass ranks and breach accounting |
 | `src/renderer.js` | Projection, cached terrain, atlas animation, effects and hit feedback |
 | `src/input.js`, `src/audio.js` | Keyboard, pointer, touch and the synthesized score |
 | `src/storage.js`, `src/main.js` | Local records, screens, preferences, cabinet controls and the frame loop |
