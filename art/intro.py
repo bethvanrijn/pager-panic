@@ -1,7 +1,7 @@
 """Render the opening short from the cabinet's own backgrounds, sprites and type.
 
 Install Pillow, fonttools[woff], and numpy. Requires ffmpeg with libx264.
-Optionally pass a landscape shot of the Ticket Tyrant to replace scene two.
+The default Ticket Tyrant scene uses the archived fal render from the cabinet cover.
 """
 
 from pathlib import Path
@@ -242,7 +242,9 @@ def render(source):
                     "-i",
                     source,
                     "-vf",
-                    "fps=24,scale=640:360:force_original_aspect_ratio=increase,crop=640:360",
+                    # Fit the whole four-second performance between the page and the server-hall cut.
+                    "trim=duration=4,setpts=(PTS-STARTPTS)*0.8125,fps=24,"
+                    "scale=640:360:force_original_aspect_ratio=increase,crop=640:360",
                     "-frames:v",
                     "78",
                     str(tmp / "shot-%03d.png"),
@@ -311,6 +313,8 @@ def render(source):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--tyrant-shot", help="Landscape image-to-video shot, at least 3.25s long."
+        "--tyrant-shot",
+        default=ROOT / "art/tyrant-motion.mp4",
+        help="Four-second landscape image-to-video shot.",
     )
     render(parser.parse_args().tyrant_shot)
