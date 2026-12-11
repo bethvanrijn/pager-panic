@@ -23,23 +23,27 @@ try {
       if (r.status() >= 400) errors.push(r.status() + " " + r.url());
     });
     assert.ok((await p.goto(url)).ok());
-    await p.getByRole("button", { name: "Mute audio" }).click();
-    await p.getByRole("button", { name: "Watch intro" }).click();
+    const watch = p.getByRole("button", { name: "Watch intro" });
+    if (phone) await watch.tap();
+    else {
+      await p.getByRole("button", { name: "Mute audio" }).click();
+      await watch.click();
+    }
     await p.waitForFunction(
-      () => {
+      (expectMuted) => {
         const film = document.querySelector("#intro-film");
         return (
-          film?.muted &&
-          film.videoWidth === 1280 &&
+          film?.muted === expectMuted &&
+          film.videoWidth === 640 &&
           film.currentTime > 0.2 &&
           film.duration >= 13
         );
       },
-      null,
-      { timeout: 12000 },
+      !phone,
+      { timeout: 15000 },
     );
     await p
-      .getByRole("dialog")
+      .locator("#film-screen")
       .getByRole("button", { name: "Start shift" })
       .click();
     await p.waitForFunction(

@@ -39,7 +39,7 @@ export function bindInput(canvas, renderer, api) {
     } else if (
       e.code === "Enter" &&
       !api.inRun() &&
-      !e.target.closest("button,a,input")
+      !e.target.closest("button,a,input,video")
     ) {
       e.preventDefault();
       api.start();

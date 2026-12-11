@@ -12,6 +12,12 @@ The mouse pilot completed twelve legs, five mass assaults and three supervisors 
 
 The browser exercised keyboard, mouse and emulated phone touch, pause, overtime, defeat, restart, stored records and chapter selection. The dense render fixture reached 630 combined crew members, targets and shots. Its median and 95th-percentile frame intervals both measured 16.7 ms in this headless Chromium run. The opening film has native playback controls and captions. The cabinet’s Start shift button skips the film entirely.
 
+### Inline film on touch devices
+
+The cabinet keeps one inline player on the page. A WebKit test using an iPhone touch viewport taps Watch intro with sound enabled, seeks into the printer scene, returns to the title, replays the film and enters the shift. Two additional cases simulate a denied play request and an invalid inline video response. The first exposes a working Play film button. The second retrieves the full-size MP4 and plays it on the same screen. These checks use WebKit on Linux. Physical iPhone Safari remains a separate check.
+
+Run `node scripts/intro-check.mjs <site-url>` with Playwright WebKit and H.264/AAC decoding installed. Set `WEBKIT_PATH` for a custom WebKit build. The ordinary case uses live media. Only the two recovery cases inject failures.
+
 ## Original 1.0 playtest
 
 The browser suite drove the desktop campaign with actual mouse movement and isolated its animation clock to make the run repeatable. It inspected game state for steering. It used the unmodified reward, damage, boss and progression rules. The phone exercise sent touch start, move and end events through Chromium’s mobile emulation.

@@ -86,12 +86,53 @@
               <div class="start-line">
                 <button class="primary" data-action="play">
                   <i data-icon="play"></i> Start shift</button
-                ><button class="intro-button" data-action="intro">
+                ><button
+                  class="intro-button"
+                  id="watch-intro"
+                  aria-controls="film-screen"
+                >
                   Watch intro
                 </button>
               </div>
             </div>
           </div>
+          <section id="film-screen" aria-labelledby="film-title" hidden>
+            <div class="film-bar">
+              <h2 id="film-title">Tomorrow is canceled.</h2>
+              <button id="close-film" class="square" aria-label="Back to title">
+                <i data-icon="close"></i>
+              </button>
+            </div>
+            <div class="film-picture">
+              <video
+                id="intro-film"
+                aria-label="Pager Panic opening film"
+                width="640"
+                height="360"
+                playsinline
+                controls
+                preload="none"
+                poster="/media/intro-poster.webp"
+              >
+                <track
+                  src="/media/intro.vtt"
+                  kind="captions"
+                  srclang="en"
+                  label="English"
+                />
+              </video>
+              <div class="film-feedback" hidden>
+                <span id="film-status" role="status"></span>
+                <button id="film-retry" class="secondary" hidden>
+                  Play film
+                </button>
+              </div>
+            </div>
+            <div class="film-bar film-actions">
+              <button class="primary" data-action="play">Start shift</button>
+              <a href="/media/intro.mp4" download>Download film ↓</a>
+            </div>
+          </section>
           <div id="playfield" hidden>
             <canvas
               tabindex="0"

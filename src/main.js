@@ -2,6 +2,7 @@ import { ShiftRun } from "./simulation.js";
 import { Renderer } from "./renderer.js";
 import { CabinetAudio } from "./audio.js";
 import { bindInput } from "./input.js";
+import { intro } from "./intro.js";
 import { shifts, upgrades, badges } from "./content.js";
 import { readSave, writeSave } from "./storage.js";
 import { icon, mountIcons } from "./icons.js";
@@ -57,6 +58,7 @@ function refresh() {
   sound.setAttribute("aria-label", save.muted ? "Enable audio" : "Mute audio");
   sound.setAttribute("aria-pressed", String(!save.muted));
   audio.mute(save.muted);
+  intro.video.muted = save.muted;
   renderer.quiet = save.quiet || media.matches;
   $("#shift-cards").innerHTML = shifts
     .map(
@@ -229,6 +231,7 @@ function events(name, e = {}) {
 async function start(ch = 0) {
   if (starting) return;
   starting = true;
+  closeFilm();
   audio.unlock();
   try {
     await renderReady;
@@ -429,7 +432,28 @@ function frame(now) {
   }
   scheduleFrame(frame);
 }
+function closeFilm() {
+  if (!intro.visible()) return;
+  intro.close();
+  $("#cover").hidden = false;
+  $("#cabinet-status").textContent = "Cabinet online";
+  $("#watch-intro").focus({ preventScroll: true });
+}
+$("#watch-intro").addEventListener("click", () => {
+  $("#cover").hidden = true;
+  $("#cabinet-status").textContent = "Incident film";
+  intro.open(save.muted);
+  $("#close-film").focus({ preventScroll: true });
+});
+$("#close-film").addEventListener("click", closeFilm);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && intro.visible() && !dialog.open) {
+    event.preventDefault();
+    closeFilm();
+  }
+});
 function openDialog(label, markup) {
+  if (intro.visible()) intro.video.pause();
   if (!dialog.open) {
     modalReturn = document.activeElement;
     wasActive = !!run && !paused && ["playing", "clear"].includes(run.phase);
@@ -442,9 +466,6 @@ function openDialog(label, markup) {
   $("#close-dialog").focus();
 }
 dialog.addEventListener("close", () => {
-  const film = dialog.querySelector("video");
-  if (film) film.pause();
-  dialog.classList.remove("cinema");
   if (wasActive && document.hidden) away();
   else if (wasActive) $("#game").focus({ preventScroll: true });
   else if (modalReturn?.isConnected) modalReturn.focus({ preventScroll: true });
@@ -650,18 +671,6 @@ function credits() {
   );
 }
 const handlers = {
-  intro: () => {
-    openDialog(
-      "Municipal clock exchange · Incident film",
-      `<h2>Tomorrow is canceled.</h2>
-      <video id="intro-film" aria-label="Pager Panic opening film" playsinline controls preload="metadata" poster="/media/intro-poster.webp" src="/media/intro.mp4"><track src="/media/intro.vtt" kind="captions" srclang="en" label="English"></video>
-      <div class="film-actions"><button class="primary" data-action="play">Start shift</button><a href="/media/intro.mp4" download>Download film ↓</a></div>`,
-    );
-    dialog.classList.add("cinema");
-    const film = $("#intro-film");
-    film.muted = save.muted;
-    film.play().catch(() => {});
-  },
   play: () => start(),
   retry: () => start(practice),
   home,

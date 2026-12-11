@@ -310,6 +310,51 @@ def render(source):
                 raise RuntimeError("film encoding failed")
 
 
+def encode_inline():
+    # The master doubles the 640x360 pixel-art frames. Ship native resolution
+    # in the cabinet, and keep the full-size download for sharing.
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(MEDIA / "intro.mp4"),
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a:0",
+            "-vf",
+            "scale=640:360:flags=area,setsar=1",
+            "-c:v",
+            "libx264",
+            "-profile:v",
+            "baseline",
+            "-level:v",
+            "3.0",
+            "-preset",
+            "slow",
+            "-crf",
+            "22",
+            "-maxrate",
+            "1400k",
+            "-bufsize",
+            "2100k",
+            "-pix_fmt",
+            "yuv420p",
+            "-g",
+            "48",
+            "-c:a",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(MEDIA / "intro-inline.mp4"),
+        ],
+        check=True,
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -318,3 +363,4 @@ if __name__ == "__main__":
         help="Four-second landscape image-to-video shot.",
     )
     render(parser.parse_args().tyrant_shot)
+    encode_inline()
