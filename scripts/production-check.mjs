@@ -73,17 +73,26 @@ try {
     await p.getByRole("button", { name: "Resume" }).waitFor({ timeout: 4000 });
     await p.getByRole("button", { name: "Resume" }).click();
     assert.ok((await p.locator("#score").innerText()) !== "000000");
-    const resources = await p.evaluate(
-      () =>
-        performance
-          .getEntriesByType("resource")
-          .filter((r) => r.name.includes("/art/")).length,
+    const loaded = await p.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .map((entry) => new URL(entry.name).pathname),
     );
-    assert.ok(resources >= 9);
+    for (const asset of [
+      "atlas.json",
+      "atlas.png",
+      "shift-0.webp",
+      "shift-1.webp",
+      "shift-2.webp",
+    ])
+      assert.ok(
+        loaded.includes("/art/" + asset),
+        "Missing battlefield asset: " + asset,
+      );
     assert.deepEqual(errors, []);
     console.log(
       phone ? "Mobile touch" : "Desktop keyboard",
-      "opened the first crate and resumed on",
+      "played the intro, opened the first crate and resumed on",
       url,
     );
     await context.close();
