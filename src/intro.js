@@ -2,13 +2,34 @@
 // The visual clock runs independently of permissions or hardware for media playback.
 const fps = 12;
 const columns = 4;
-const media = "/media/frames/";
+const opening = {
+  title: "Tomorrow is canceled.",
+  media: "/media/frames/",
+  captions: "/media/intro.vtt",
+  poster: "/media/intro-poster.webp",
+  download: "/media/intro.mp4",
+  duration: 14,
+};
+export const interludes = [
+  ["forwarding", "Forwarding address."],
+  ["reservation", "Out of office."],
+].map(([id, title]) => {
+  const media = "/media/" + id + "/";
+  return {
+    title,
+    media,
+    captions: media + "captions.vtt",
+    poster: media + "poster.webp",
+    download: media + "film.mp4",
+    duration: 7,
+  };
+});
 const clock = (seconds) => "0:" + String(Math.floor(seconds)).padStart(2, "0");
 
-function loadCaptions() {
+function loadCaptions(url) {
   const seconds = (timestamp) =>
     timestamp.split(":").reduce((n, part) => 60 * n + Number(part), 0);
-  return fetch("/media/intro.vtt")
+  return fetch(url)
     .then((r) => {
       if (!r.ok) throw new Error("Captions unavailable");
       return r.text();
@@ -40,7 +61,9 @@ export function createIntro(audio, onEnd, onMute) {
   const time = screen.querySelector("#film-time");
   const cc = screen.querySelector("#film-cc");
   const caption = screen.querySelector("#film-caption");
-  const duration = Number(slider.max);
+  let film = opening;
+  let duration = opening.duration;
+  let session = 0;
 
   const sheets = new Map();
   let position = 0,
@@ -89,13 +112,15 @@ export function createIntro(audio, onEnd, onMute) {
   function prepareSound() {
     audio.unlock();
     if (audio.ctx && !score && !pendingScore) {
-      pendingScore = fetch(media + "score.wav")
+      const current = session;
+      pendingScore = fetch(film.media + "score.wav")
         .then((r) => {
           if (!r.ok) throw new Error("Score unavailable");
           return r.arrayBuffer();
         })
         .then((bytes) => audio.ctx.decodeAudioData(bytes))
         .then((buffer) => {
+          if (session !== current) return;
           score = buffer;
           playSound();
         })
@@ -103,7 +128,7 @@ export function createIntro(audio, onEnd, onMute) {
           /* The visual clock is independent of the soundtrack. */
         })
         .finally(() => {
-          pendingScore = null;
+          if (session === current) pendingScore = null;
         });
     }
     playSound();
@@ -135,7 +160,7 @@ export function createIntro(audio, onEnd, onMute) {
       if (wanted === index) schedule();
     };
     image.src =
-      media +
+      film.media +
       (portrait ? "portrait/" : "") +
       "scene-" +
       String(index).padStart(2, "0") +
@@ -273,9 +298,25 @@ export function createIntro(audio, onEnd, onMute) {
   return {
     visible: () => screen.open,
     pause,
-    open(firstVisit, reducedMotion) {
+    open(firstVisit, reducedMotion, selection = opening) {
       if (screen.open) return;
-      playing = !(firstVisit && reducedMotion);
+      film = selection;
+      duration = film.duration;
+      slider.max = String(duration);
+      const current = ++session;
+      cues = score = pendingScore = null;
+      const isOpening = film === opening;
+      screen.querySelector("#film-title").textContent = film.title;
+      screen.querySelector("#close-film").textContent = isOpening
+        ? "Skip intro"
+        : "Skip scene";
+      screen.querySelector(".film-actions a").href = film.download;
+      canvas.setAttribute(
+        "aria-label",
+        isOpening ? "Pager Panic opening film" : film.title,
+      );
+      poster.src = film.poster;
+      playing = !((firstVisit || !isOpening) && reducedMotion);
       position = playing ? 0 : 0.5;
       started = null;
       displayed = wanted = -1;
@@ -291,16 +332,17 @@ export function createIntro(audio, onEnd, onMute) {
       screen.showModal();
       fitPicture();
       if (withSound) prepareSound();
-      if (!cues)
-        loadCaptions()
-          .then((result) => {
-            cues = result;
-            if (screen.open) updateCaption(now());
-          })
-          .catch(() => {});
+      loadCaptions(film.captions)
+        .then((result) => {
+          if (session !== current) return;
+          cues = result;
+          if (screen.open) updateCaption(now());
+        })
+        .catch(() => {});
       schedule();
     },
     close() {
+      session++;
       playing = false;
       started = null;
       stopSound();

@@ -12,3 +12,12 @@
 | 06 · Escalated | An angry office machine fills the top third. Its prospective stamp appears on the floor. | Leave the painted lane, then aim back at the boss. |
 | 07 · Fully booked | A halo rises above the orbital calendar. Dozens of tiny defenders face it at dawn. | Stack piercing volleys and seek a safe lane. |
 | 08 · Shift receipt | On success the clock shows dawn. On loss its face goes dark. The shift report offers replay. | Keep the crew for overtime or start over for a better score. |
+
+## Shift handoffs
+
+Each seven-second dispatch holds the clock and the crew while Nell follows the next lead.
+
+| Dispatch | First shot | Second shot |
+| --- | --- | --- |
+| Forwarding address | The ruined Ticket Tyrant feeds out one final pink slip. Nell catches it. | In Cooling Hall 7, a rack starts printing the same slip. Someone upstairs is still issuing tickets. |
+| Out of office | The Load Bearer goes dark. One dish keeps sending a pulse. | A booking arrives on the orbital bridge. The Calendar God has reserved every tomorrow. Nell takes the uplink. |
