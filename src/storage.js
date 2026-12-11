@@ -1,0 +1,10 @@
+const KEY='pager-panic.cabinet.v1';
+const defaults={best:0,unlocked:0,muted:false,quiet:false,badges:[],scores:[]};
+export function readSave() {
+  try {
+    const v=JSON.parse(localStorage.getItem(KEY)||'{}');
+    return {best:Math.max(0,Number(v.best)||0),unlocked:Math.min(2,Math.max(0,Math.floor(Number(v.unlocked)||0))),muted:v.muted===true,quiet:v.quiet===true,badges:Array.isArray(v.badges)?v.badges.filter(x=>typeof x==='string'):[],scores:Array.isArray(v.scores)?v.scores.filter(s=>Number.isFinite(s?.score)&&typeof s.label==='string').slice(0,5):[]};
+  } catch { return {...defaults,badges:[],scores:[]}; }
+}
+export function writeSave(save){try{localStorage.setItem(KEY,JSON.stringify(save));}catch{/* Volatile cabinet when storage is unavailable. */}}
+

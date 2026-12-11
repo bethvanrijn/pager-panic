@@ -1,0 +1,142 @@
+import { ShiftRun } from './simulation.js';
+import { Renderer } from './renderer.js';
+import { CabinetAudio } from './audio.js';
+import { bindInput } from './input.js';
+import { shifts, upgrades, badges } from './content.js';
+import { readSave, writeSave } from './storage.js';
+import { icon, mountIcons } from './icons.js';
+const $=s=>document.querySelector(s), fmt=n=>String(Math.floor(n)).padStart(6,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const renderer=new Renderer($('#game')), audio=new CabinetAudio(),save=readSave();
+const sound=$('#sound'),machine=$('#machine'),dialog=$('#dialog'),media=matchMedia('(prefers-reduced-motion: reduce)');
+let run=null, paused=false, starting=false, toastTime=0, acc=0, last=0, hudTime=0, practice=0,wasActive=false,modalReturn=null;
+let renderReady=renderer.load();
+renderReady.catch(()=>{}); // The Play button offers a retry if the network drops at boot.
+const btn=(label,action,primary=false)=>'<button class="'+(primary?'primary':'secondary')+'" data-action="'+action+'">'+label+'</button>';
+const active=()=>run&&!paused&&!dialog.open&&run.phase==='playing'?run:null;
+const inRun=()=>!!run;
+function refresh(){
+  $('#hiscore').textContent=fmt(save.best);$('#unlocked').textContent=String(save.unlocked+1).padStart(2,'0')+' / 03 unlocked';
+  sound.innerHTML=icon(save.muted?'muted':'volume')+'<span>Sound '+(save.muted?'off':'on')+'</span>';sound.setAttribute('aria-label',save.muted?'Enable audio':'Mute audio');sound.setAttribute('aria-pressed',String(!save.muted));
+  audio.mute(save.muted);renderer.quiet=save.quiet||media.matches;
+  $('#shift-cards').innerHTML=shifts.map((s,i)=>'<button class="shift-card '+(i<=save.unlocked?'available':'')+'" style="--scene:url(/art/shift-'+i+'.webp)" data-chapter="'+i+'" aria-label="Shift '+(i+1)+', '+s.name+(i<=save.unlocked?', available':', locked')+'"><span><small>SHIFT 0'+(i+1)+'</small><b>'+s.name+'</b></span><span class="state-icon">'+icon(i<=save.unlocked?'arrow':'lock')+'</span></button>').join('');
+}
+function mute(){save.muted=!save.muted;audio.unlock();refresh();writeSave(save);}
+function say(tag,title,time=1.8){
+  $('#notice small').textContent=tag;$('#notice b').textContent=title;$('#notice').hidden=false;toastTime=time;
+}
+function badge(id){if(!save.badges.includes(id)){save.badges.push(id);writeSave(save);}}
+function storeResult(won){
+  const label=(run.lap?'Overtime '+run.lap:practice?'Shift '+(practice+1)+' start':'Campaign')+' · '+(won?'Cleared':'Shift '+(run.chapter+1));
+  save.scores.push({label,score:run.score});save.scores.sort((a,b)=>b.score-a.score);save.scores=save.scores.slice(0,5);save.best=Math.max(save.best,run.score);writeSave(save);refresh();
+}
+function report({tag,title,copy,img,stats='',actions}){
+  $('#result-tag').textContent=tag;$('#result-title').textContent=title;$('#result-copy').textContent=copy;$('#result-image').src='/art/'+img+'.png';
+  $('#result-stats').innerHTML=stats;$('#result-actions').innerHTML=actions;$('#modal-screen').hidden=false;$('#result-actions button')?.focus({preventScroll:true});
+}
+function events(name,e={}){
+  renderer.event(name,e);
+  if(name==='chapter'){
+    save.unlocked=Math.max(save.unlocked,e.chapter);writeSave(save);refresh();
+    say('Shift 0'+(e.chapter+1)+' · '+e.text,e.chapter===0?'Aim at the gold crate':shifts[e.chapter].place,2.05);$('#bossbar').hidden=true;
+  }
+  if(name==='fire')audio.play('shot');
+  if(name==='impact')audio.play('hit');
+  if(name==='reward'){
+    audio.play('reward');say('Crate opened · '+e.text,e.desc,1.5);
+    if(run.crew.length>1)badge('hire');if(run.peak>=32)badge('crowd');
+  }
+  if(name==='boss'){say('Supervisor incoming',e.text);audio.play('warn');}
+  if(name==='phase'){say('Supervisor overclocked','Watch the marked lanes',1.2);audio.play('warn');}
+  if(name==='warn')audio.play('warn');
+  if(name==='stamp'||name==='bossDown')audio.play('boom');
+  if(name==='bossDown'){say('Supervisor dismissed',e.text,2);badge('boss');}
+  if(name==='hurt')audio.play('hurt');
+  if(name==='defeat'||name==='victory'){
+    const win=name==='victory';if(win)badge('win');const previous=save.best;storeResult(win);audio.play(win?'win':'lose');
+    $('#notice').hidden=true;$('#cabinet-status').textContent=win?'Shift complete':'Shift ended';
+    report({tag:run.score>previous?'New local high score':'Shift receipt',title:win?'Tomorrow is on.':'Clock offline.',
+      copy:win?'06:00. The first bus leaves on time. Payroll has approved overtime.':'The city slept through its alarm. Another crew can still make morning.',
+      img:win?'dawn':'offline',stats:'<div class="statline"><span>'+fmt(run.score)+' PTS</span><span>'+run.peak+' PEAK CREW</span></div>',
+      actions:win?btn('Play overtime','overtime',true)+btn('New shift','play')+btn('Cabinet','home'):btn('Retry shift','retry',true)+btn('Cabinet','home')});
+  }
+}
+async function start(ch=0){
+  if(starting)return;starting=true;audio.unlock();
+  try{await renderReady;}
+  catch{renderReady=renderer.load();try{await renderReady;}catch{starting=false;openDialog('Cabinet service','<h2>Art still loading</h2><p class="dialog-copy">The cabinet couldn’t load its artwork. Check your connection and try again.</p>'+btn('Try again','play',true));return;}}
+  if(dialog.open){wasActive=false;dialog.close();}
+  practice=ch;paused=false;$('#modal-screen').hidden=true;$('#cover').hidden=true;$('#playfield').hidden=false;
+  if(matchMedia('(max-width:600px), (max-height:480px) and (orientation:landscape)').matches)expand(true);
+  renderer.resize();resetInput();run=new ShiftRun({chapter:ch,emit:events,seed:Number(location.hash.match(/^#seed=(\d+)$/)?.[1])||Date.now()});
+  $('#cabinet-status').textContent='Shift live';audio.play('start');$('#game').focus({preventScroll:true});starting=false;acc=0;syncHud();
+}
+function expand(value){machine.classList.toggle('expanded',value);document.body.classList.toggle('immersive',value);requestAnimationFrame(()=>renderer.resize());}
+async function fullscreen(){
+  if(document.fullscreenElement){await document.exitFullscreen().catch(()=>{});return;}
+  if(machine.classList.contains('expanded')){expand(false);return;}
+  try{await machine.requestFullscreen();}catch{expand(true);}
+}
+function home(){
+  paused=false;run=null;resetInput();acc=0;$('#notice').hidden=true;$('#playfield').hidden=true;$('#cover').hidden=false;$('#cabinet-status').textContent='Cabinet online';
+  expand(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#cover button').focus({preventScroll:true});
+}
+function pause(){
+  if(!run||!['playing','clear'].includes(run.phase)||dialog.open)return;
+  paused=!paused;resetInput();acc=0;
+  if(paused){$('#cabinet-status').textContent='Shift paused';report({tag:'Clock on hold',title:'On a break.',copy:'Your crew will hold this spot.',img:'agent',actions:btn('Resume','pause',true)+btn('Restart','retry')+btn('Cabinet','home')});}
+  else{$('#modal-screen').hidden=true;$('#cabinet-status').textContent='Shift live';$('#game').focus({preventScroll:true});}
+}
+function away(){if(run&&!paused&&['playing','clear'].includes(run.phase)&&!dialog.open)pause();}
+const resetInput=bindInput($('#game'),renderer,{active,inRun,start,pause,mute,away});
+function syncHud(){
+  if(!run)return;const g=run;
+  $('#shift-label').textContent=(g.lap?'Overtime '+g.lap+' · ':'')+'Shift 0'+(g.chapter+1);$('#shift-name').textContent=g.level.name;
+  $('#crew').textContent=String(g.crew.length).padStart(2,'0');$('#hp').textContent=Math.ceil(g.integrity)+'%'+(g.shield?' +'+g.shield:'');$('#score').textContent=fmt(g.score);
+  $('#bossbar').hidden=!g.boss||g.boss.dead;if(g.boss&&!g.boss.dead){$('#boss-name').textContent=g.level.bossName;$('#boss-phase').textContent='Phase '+g.boss.phase;$('.boss-track i').style.width=Math.max(0,g.boss.hp/g.boss.max*100)+'%';}
+}
+function frame(now){
+  const dt=Math.min(.09,(now-(last||now))/1000);last=now;
+  if(run&&!paused&&!dialog.open){
+    if(['playing','clear'].includes(run.phase)){
+      acc+=dt;while(acc>=1/60){run.tick(1/60);acc-=1/60;}
+      audio.music(dt,run.chapter,!!run.boss&&!run.boss.dead);renderer.effects(dt);renderer.draw(run);
+      hudTime-=dt;if(hudTime<=0){syncHud();hudTime=.08;}
+      if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('#notice').hidden=true;}
+    }else{syncHud();}
+  }
+  requestAnimationFrame(frame);
+}
+function openDialog(label,markup){
+  if(!dialog.open){modalReturn=document.activeElement;wasActive=!!run&&!paused&&['playing','clear'].includes(run.phase);resetInput();acc=0;dialog.showModal();}
+  $('#dialog-label').textContent=label;$('#dialog-body').innerHTML=markup;$('#close-dialog').focus();
+}
+dialog.addEventListener('close',()=>{if(wasActive&&document.hidden)away();else if(wasActive)$('#game').focus({preventScroll:true});else if(modalReturn?.isConnected)modalReturn.focus({preventScroll:true});wasActive=false;});
+$('#close-dialog').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();}});
+const row=(img,title,desc)=>'<div class="guide-row"><img src="/art/'+img+'.png" alt=""><div><b>'+title+'</b><p>'+desc+'</p></div></div>';
+function guide(tab='Controls'){
+  const tabs=['Controls','Threats','Upgrades'];
+  let body='';
+  if(tab==='Controls')body=row('nell','Move to aim','Use A/D or the arrow keys, point the mouse, or drag sideways on a phone. The crew fires automatically.')+row('crate','Shoot the numbered crates','Durability counts down on each hit. Paired crates share a fuse. Opening one spends the other.')+row('agent','Keep the clock running','Contact costs a shield or a teammate. Enemies that slip past damage the clock. Dodge a supervisor’s striped lane before the stamp lands.');
+  if(tab==='Threats')body=row('tyrant','Ticket Tyrant','Tracks your position and stamps a single lane. Step out when the floor turns red.')+row('bearer','Load Bearer','The server twins stagger their stamps. Leave room for the second impact.')+row('calendar','Calendar God','Reserves two lanes at once when its calendar cracks. Find a gap, then return fire.')+row('wisp','Calendar Invites','These flyers weave and accelerate. Fork Clerks split into two swarm units. Invoice Haulers carry armor through the crowd.');
+  if(tab==='Upgrades')body='<p class="dialog-copy">Your crew keeps its build between shifts. A Quantum Bus through a tightly packed queue can trigger several Cache Bursts.</p>'+Object.values(upgrades).map(([a,b])=>'<div class="record-row"><span>'+a+'</span><b>'+b+'</b></div>').join('');
+  openDialog('Operator manual','<h2>Field guide</h2><div class="dialog-tabs">'+tabs.map(t=>'<button class="'+(tab===t?'chosen':'')+'" data-tab="'+t+'" aria-pressed="'+(tab===t)+'">'+t+'</button>').join('')+'</div>'+body+(tab==='Controls'?'<label class="pref"><input id="quiet" type="checkbox" '+(renderer.quiet?'checked':'')+(media.matches?' disabled':'')+'> Reduced motion'+(media.matches?' · system setting':'')+'</label><label class="pref"><input id="muted" type="checkbox" '+(save.muted?'checked':'')+'> Mute sound and music</label>':''));
+}
+function records(){
+  const list=save.scores.length?save.scores.map((s,i)=>'<div class="record-row"><span>'+String(i+1).padStart(2,'0')+' · '+esc(s.label)+'</span><b>'+fmt(s.score)+'</b></div>').join(''):'<p class="dialog-copy">Finish a shift to post the first score on this device.</p>';
+  openDialog('Local memory','<h2>Cabinet records</h2>'+list+'<h3>Achievements</h3><div class="badge-list">'+Object.entries(badges).map(([id,name])=>'<span class="'+(save.badges.includes(id)?'earned':'')+'">'+(save.badges.includes(id)?'◆ ':'◇ ')+name+'</span>').join('')+'</div>');
+}
+function chapter(i){
+  const s=shifts[i],available=i<=save.unlocked;
+  openDialog('Campaign · Shift 0'+(i+1),'<h2>'+s.name+'</h2><img class="detail-art" src="/art/shift-'+i+'.webp" alt="'+s.place+'">'+row(s.boss,s.bossName,s.quote)+'<p class="dialog-copy">'+(['Someone paged Nell at the municipal clock exchange. Keep the last public alarm running until relief arrives.','The scheduler moved into cooling hall seven. Follow the signal past the invoice haulers and their multiplying clerks.','Tomorrow is double-booked. Take the orbital GPU bridge and cancel the appointment in person.'][i])+'</p>'+(available?'<button class="primary" data-begin="'+i+'">Start '+(i?'this shift':'campaign')+'</button>':'<div class="record-row">Clear '+shifts[i-1].name+' to unlock.</div>'));
+}
+function credits(){openDialog('Nightshift Arcade','<h2>Credits</h2>'+row('nell','Pager Panic','Game design, code, sprites and original synthesizer score by Beth Bot. Cabinet and environment illustrations made with OpenAI image generation.')+'<p class="dialog-copy">Type by CodeMan38, Jeremy Tribby and IBM. Pixel art takes cues from tiny tactical mechs and oversized arcade bosses.</p><a class="secondary" href="https://bethbot.dev">Beth Bot’s workshop ↗</a> <a class="secondary" href="https://github.com/bethvanrijn/pager-panic">Source ↗</a>');}
+const handlers={play:()=>start(),retry:()=>start(practice),home,pause,mute,guide:()=>guide(),records,credits,fullscreen,overtime:()=>{if(run?.phase==='victory'){audio.unlock();$('#modal-screen').hidden=true;$('#cabinet-status').textContent='Overtime live';run.overtime();syncHud();$('#game').focus({preventScroll:true});}}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.action)handlers[b.dataset.action]?.();else if(b.dataset.chapter!==undefined)chapter(Number(b.dataset.chapter));else if(b.dataset.begin!==undefined)start(Number(b.dataset.begin));else if(b.dataset.tab)guide(b.dataset.tab);
+});
+document.addEventListener('change',e=>{if(e.target.id==='quiet'){save.quiet=e.target.checked;refresh();writeSave(save);}if(e.target.id==='muted')mute();});
+media.addEventListener('change',refresh);new ResizeObserver(()=>{renderer.resize();if(run)renderer.draw(run);}).observe($('#screen'));
+mountIcons();refresh();requestAnimationFrame(frame);
+if(import.meta.env.DEV&&new URLSearchParams(location.search).has('playtest'))window.cabinetTest={get run(){return run;},renderer,get paused(){return paused;}};
+

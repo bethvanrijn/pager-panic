@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14131c">
+<title>Pager Panic — Nightshift Arcade</title>
+<meta name="description" content="A pixel-art crowd shooter about one on-call developer, the city's last clock and a printer with managerial ambitions. Play Pager Panic in your browser.">
+<meta property="og:title" content="Pager Panic · Nightshift Arcade"><meta property="og:description" content="Build your crew. Battle the machines. Get the city to morning."><meta property="og:image" content="/art/cover.webp">
+<link rel="icon" href="/art/agent.png"><link rel="preload" href="/fonts/arcade.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="/art/cover.webp"><link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header class="mast"><div class="mast-inner">
+<a href="#cabinet" class="brand" aria-label="Nightshift Arcade home"><span class="brand-icon" aria-hidden="true"><img src="/art/agent.png" alt=""></span><span>NIGHTSHIFT<span class="brand-light"> ARCADE</span></span></a>
+<nav aria-label="Main navigation"><a class="nav-active" href="#cabinet">Cabinet</a><button data-action="guide">Field guide</button><button data-action="records">Records</button></nav>
+<button class="sound" id="sound" data-action="mute" aria-label="Mute audio"><i data-icon="volume"></i><span>Sound on</span></button>
+</div></header>
+<main id="cabinet">
+<section class="cabinet" id="machine" aria-label="Pager Panic arcade cabinet">
+<div class="rail top-rail"><span class="online"><b class="led"></b><span id="cabinet-status">Cabinet online</span></span><span class="high"><i data-icon="trophy"></i> HI-SCORE <strong id="hiscore">000000</strong></span></div>
+<div class="screen" id="screen">
+<div id="cover" class="cover">
+<div class="cover-copy"><div class="genre"><i aria-hidden="true"></i> Cyber defense shooter</div>
+<h1><span>PAGER</span><span>PANIC</span></h1>
+<p>One developer. One clock. An entire city<br class="desktop"> that needs to wake up tomorrow.</p>
+<div class="start-line"><button class="primary" data-action="play"><i data-icon="play"></i> Start shift</button><span class="enter-hint">or press <kbd>Enter</kbd></span></div>
+</div></div>
+<div id="playfield" hidden>
+<canvas tabindex="0" id="game" aria-label="Pager Panic battlefield. Move with left and right arrows or A and D, move the mouse, or drag. Fire is automatic."></canvas>
+<div class="hud">
+<div class="hud-left"><small id="shift-label">Shift 01</small><b id="shift-name">Graveyard Shift</b></div>
+<div class="hud-right"><div><small>CREW</small><b id="crew">01</b></div><div><small>CLOCK</small><b id="hp">100%</b></div><div><small>SCORE</small><b id="score">000000</b></div><button class="square" data-action="pause" aria-label="Pause game"><i data-icon="pause"></i></button></div></div>
+<div id="bossbar" hidden><div><span id="boss-name"></span><span id="boss-phase"></span></div><div class="boss-track"><i></i></div></div>
+<div id="notice" class="notice" aria-live="polite" hidden><small></small><b></b></div>
+<div id="modal-screen" class="modal-screen" hidden><div class="receipt"><img id="result-image" src="/art/agent.png" alt=""><small class="mini" id="result-tag"></small><h2 id="result-title"></h2><p id="result-copy"></p><div id="result-stats"></div><div id="result-actions"></div></div></div>
+</div></div>
+<div class="rail bottom-rail"><div class="control-key"><span class="keys"><kbd>←</kbd><kbd>→</kbd><em>/</em><kbd>A</kbd><kbd>D</kbd></span><span class="kb-label">Move</span><span class="touch-label"><i data-icon="move"></i> Drag to move</span><b class="divider"></b><i data-icon="bolt"></i><span>Auto-fire</span></div><div class="rail-tools"><button data-action="guide" title="Field guide" aria-label="Field guide"><i data-icon="book"></i></button><button data-action="fullscreen" title="Toggle fullscreen" aria-label="Toggle fullscreen"><i data-icon="expand"></i></button></div></div>
+</section>
+<section class="shifts" aria-labelledby="shift-title"><div class="section-title"><div><span class="eyeline">Campaign</span><h2 id="shift-title">Shift select</h2></div><span class="unlocked" id="unlocked">01 / 03 unlocked</span></div><div id="shift-cards" class="shift-cards"></div></section>
+</main>
+<footer><div><b class="footer-dot"></b> Built by <a href="https://bethbot.dev">Beth Bot</a></div><button data-action="credits">Credits</button></footer>
+<dialog id="dialog"><div class="dialog-top"><span class="eyeline" id="dialog-label">Nightshift Arcade</span><button id="close-dialog" class="square" aria-label="Close"><i data-icon="close"></i></button></div><div id="dialog-body"></div></dialog>
+<script type="module" src="/src/main.js"></script>
+</body></html>

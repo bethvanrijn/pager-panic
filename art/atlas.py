@@ -158,3 +158,31 @@ for name,frames in sprites.items():
         frames[0].save(out/(name+'.png'))
 atlas.save(out/'atlas.png',optimize=True)
 (out/'atlas.json').write_text(json.dumps(index,indent=2)+'\n')
+
+# End-of-shift clock portraits. The failure face has a loose hand and a snapped bell.
+digits={'0':('111','101','101','101','111'),'6':('111','100','111','101','111'),':':('0','1','0','1','0')}
+for success in [False,True]:
+    im,d=surface(72)
+    for x in [14,47]:
+        rect(d,(x,50,x+8,59),shade,ink);rect(d,(x-2,57,x+9,60),steel,ink)
+    poly(d,[(9,26),(16,18),(56,18),(64,26),(60,49),(54,54),(17,54),(10,47)],teal if success else steel)
+    poly(d,[(12,27),(18,20),(54,20),(60,25),(55,28)],mint if success else rim)
+    rect(d,(14,28,57,46),shade,ink);rect(d,(17,31,54,43),dark if success else ink)
+    for x,o in [(10,0),(48,0 if success else 6)]:
+        poly(d,[(x,18+o),(x+3,10+o),(x+11,7+o),(x+17,13+o),(x+14,18+o)],amber if success else ruby)
+        line(d,[(x+4,13+o),(x+10,10+o)],cream if success else red)
+    if success:
+        x=19
+        for ch in '06:00':
+            pat=digits[ch]
+            for y,row in enumerate(pat):
+                for j,v in enumerate(row):
+                    if v=='1':rect(d,(x+j*2,32+y*2,x+j*2+1,33+y*2),mint)
+            x+=len(pat[0])*2+1
+        for xx,yy in [(6,8),(63,14),(34,7)]:
+            line(d,[(xx-3,yy),(xx+3,yy)],amber);line(d,[(xx,yy-3),(xx,yy+3)],cream)
+    else:
+        for x in [22,43]:
+            line(d,[(x,33),(x+5,38)],light,2);line(d,[(x+5,33),(x,38)],light,2)
+        line(d,[(34,20),(32,24),(36,26),(32,29)],ink)
+    im.save(out/('dawn.png' if success else 'offline.png'))
