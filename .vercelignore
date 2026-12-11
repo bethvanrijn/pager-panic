@@ -1,7 +1,9 @@
 .git
+dist
 node_modules
 docs
-art
+/art/cabinet-cover.png
+/art/locations.png
 scripts
 test-results
 

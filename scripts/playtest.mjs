@@ -16,8 +16,7 @@ async function open(context){
   // Control display frames only. Inputs pass through the normal browser listeners.
   await page.addInitScript(()=>{
     const queue=[];let time=performance.now();
-    const nativeRAF=window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame=cb=>{if(cb.name!=='frame')return nativeRAF(cb);queue.push(cb);return queue.length;};
+    window.__pagerFrame=cb=>{queue.push(cb);return queue.length;};
     window.advanceFrames=n=>{for(let i=0;i<n;i++){time+=1000/60;const pending=queue.splice(0);for(const cb of pending)cb(time);}};
   });
   await page.goto(base+'/?playtest#seed=17');await page.evaluate(()=>document.fonts.ready);
