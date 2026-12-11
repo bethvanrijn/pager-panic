@@ -1,3 +1,4 @@
+import { shifts } from "./content.js";
 const KEY = "pager-panic.cabinet.v1";
 const defaults = {
   best: 0,
@@ -11,9 +12,15 @@ const defaults = {
 export function readSave() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "{}");
+    // A win badge from the three-shift cabinet is the receipt for the old finale.
+    const legacyWin =
+      v.unlocked === 2 && Array.isArray(v.badges) && v.badges.includes("win");
     return {
       best: Math.max(0, Number(v.best) || 0),
-      unlocked: Math.min(2, Math.max(0, Math.floor(Number(v.unlocked) || 0))),
+      unlocked: Math.min(
+        shifts.length - 1,
+        Math.max(legacyWin ? 3 : 0, Math.floor(Number(v.unlocked) || 0)),
+      ),
       muted: v.muted === true,
       quiet: v.quiet === true,
       badges: Array.isArray(v.badges)

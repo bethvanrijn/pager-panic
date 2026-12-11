@@ -13,6 +13,8 @@ const opening = {
 export const interludes = [
   ["forwarding", "Forwarding address."],
   ["reservation", "Out of office."],
+  ["restore", "Yesterday, again."],
+  ["airtime", "Please hold for dawn."],
 ].map(([id, title]) => {
   const media = "/media/" + id + "/";
   return {

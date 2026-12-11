@@ -22,7 +22,7 @@ for (const seed of seeds.length ? seeds : [3, 8, 17, 29, 41]) {
     });
     for (
       let i = 0;
-      i < 60 * 680 && (g.phase === "playing" || g.phase === "clear");
+      i < 60 * 1300 && (g.phase === "playing" || g.phase === "clear");
       i++
     ) {
       if (i % 12 === 0) g.aim = aimPilot(g, dodge);

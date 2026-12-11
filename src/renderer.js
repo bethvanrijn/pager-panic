@@ -1,5 +1,6 @@
 import {
   FRONT,
+  shifts,
   CORE_Y,
   CORE_RADIUS,
   weakPointX,
@@ -15,11 +16,6 @@ const loadImage = (url) =>
     i.src = url;
   });
 const paint = ["#ffc35c", "#ff7281", "#55ddc5"];
-const terrain = [
-  ["#2d2638", "#493748", "#6d5261", "#efa66c"],
-  ["#152d37", "#29434b", "#486369", "#6fd7c7"],
-  ["#33273a", "#503749", "#76556a", "#ffbd87"],
-];
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -38,7 +34,7 @@ export class Renderer {
     const [atlas, index, ...scenes] = await Promise.all([
       loadImage("/art/atlas.png"),
       fetch("/art/atlas.json").then((r) => r.json()),
-      ...[0, 1, 2].map((i) => loadImage("/art/shift-" + i + ".webp")),
+      ...shifts.map((_, i) => loadImage("/art/shift-" + i + ".webp")),
     ]);
     this.atlas = atlas;
     this.index = index;
@@ -116,7 +112,7 @@ export class Renderer {
     const w = this.w,
       h = this.h,
       im = this.scenes[ch],
-      pal = terrain[ch];
+      pal = shifts[ch].palette;
     const scale = Math.max(w / im.width, h / im.height),
       iw = im.width * scale,
       ih = im.height * scale;
@@ -168,6 +164,32 @@ export class Renderer {
       const yy = ((i * 173) % 434) - 9,
         xx = ((i * 97) % 365) - 182;
       this.slab(xx, xx + 2 + (i % 8), yy, yy + 0.55, "rgba(228,211,186,.09)");
+    }
+    if (shifts[ch].boss === "worm" || shifts[ch].boss === "director") {
+      for (const side of [-1, 1]) {
+        for (let yy = 20; yy < 425; yy += 43) {
+          const x = side * 166;
+          if (shifts[ch].boss === "worm") {
+            for (let i = 0; i < 4; i++)
+              this.slab(
+                x,
+                x + side * (4 + 2 * i),
+                yy + i * 2,
+                yy + i * 2 + 1,
+                pal[2],
+              );
+          } else {
+            for (let i = -3; i <= 3; i++)
+              this.slab(
+                x + i * 2,
+                x + i * 2 + 1,
+                yy - 6 + Math.abs(i) * 1.7,
+                yy + 6 - Math.abs(i) * 1.7,
+                pal[2],
+              );
+          }
+        }
+      }
     }
     // Far gantry anchors the aisle to the skyline.
     this.slab(-205, 205, -18, -10, "#1b1b29");
@@ -342,7 +364,7 @@ export class Renderer {
     const c = this.ctx,
       h = this.h,
       w = this.w,
-      pal = terrain[g.chapter],
+      pal = g.level.palette,
       u = this.unit;
     this.base(g.chapter);
     c.save();
@@ -377,8 +399,10 @@ export class Renderer {
       "05:" +
         String(
           30 +
-            g.chapter * 10 +
-            Math.min(9, Math.floor((g.time / g.level.at) * 9)),
+            Math.floor(
+              (30 * (g.chapter + Math.min(0.99, g.time / g.level.at))) /
+                shifts.length,
+            ),
         ).padStart(2, "0"),
       bx,
       by,
@@ -399,7 +423,14 @@ export class Renderer {
         this.slab(edge, edge + 1.6, 92, 400, "#ffc48a");
       for (let y = 110; y < 390; y += 29)
         this.slab(s.x - s.half, s.x + s.half, y, y + 2, "#a25661");
-      this.text("!", this.x(s.x, 329), this.y(329), 17 * sz, "#ffe3a7", true);
+      this.text(
+        s.beat ? String(s.beat) : s.echo ? "×2" : "!",
+        this.x(s.x, 329),
+        this.y(329),
+        17 * sz,
+        "#ffe3a7",
+        true,
+      );
     }
     const items = g.targets.filter((t) => t.y > -28).sort((a, b) => a.y - b.y);
     for (const t of items) {
@@ -424,6 +455,20 @@ export class Renderer {
         t.flash > 0.055 &&
           (t.type !== "boss" || Math.floor(this.clock * 12) % 3 === 0),
       );
+      if (t.echoIn > 0) {
+        const ey = t.echoY + t.r * 0.52;
+        c.strokeStyle = "#ff93c5";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(
+          this.x(t.echoX, ey),
+          this.y(ey),
+          u * (4 + 8 * t.echoIn),
+          0,
+          Math.PI * 2,
+        );
+        c.stroke();
+      }
       if (t.type === "boss" && !t.linked) {
         const xx = this.x(weakPointX(t), t.y),
           rr = 11 * u * (0.66 + (0.44 * t.y) / 405);

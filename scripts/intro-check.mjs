@@ -159,7 +159,7 @@ try {
       await watch.waitFor();
       if (scenario === "skip") {
         assert.equal(await p.locator("#hiscore").innerText(), "013075");
-        assert.match(await p.locator("#unlocked").innerText(), /02 \/ 03/);
+        assert.match(await p.locator("#unlocked").innerText(), /02 \/ 05/);
       }
       assert.equal(await stage.isVisible(), false);
       await watch.tap();

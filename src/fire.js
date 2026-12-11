@@ -53,6 +53,9 @@ function fan(g, t, heading, count, spacing, speed, heavy = false) {
 export function enemyVolley(g, t) {
   const speed = 99 + 12 * g.chapter + Math.min(28, g.lap * 5);
   switch (t.kind) {
+    case "chime":
+      fan(g, t, 0, 2, 0.48, speed);
+      break;
     case "tank":
     case "relay":
       fan(g, t, aim(g, t, 0.18), 3, 0.19, speed, true);
@@ -79,10 +82,45 @@ export function curtain(g, gap) {
   }
   g.emit("curtain");
 }
+export function replayFan(g, t) {
+  fan(
+    g,
+    { x: t.echoX, y: t.echoY, r: t.r },
+    t.echoHeading,
+    t.echoCount,
+    0.18,
+    t.echoSpeed,
+    true,
+  );
+  g.emit("enemyFire");
+}
 export function bossVolley(g, t) {
   const speed = 117 + g.chapter * 10 + Math.min(30, g.lap * 6);
   const heading = aim(g, t);
-  if (t.kind === "tyrant") {
+  if (t.kind === "worm") {
+    t.echoX = t.x + (t.volley % 2 ? 24 : -24);
+    t.echoY = t.y;
+    t.echoHeading = heading;
+    t.echoSpeed = speed;
+    t.echoCount = t.phase === 1 ? 4 : 6;
+    t.echoIn = 0.52;
+    replayFan(g, t);
+    return;
+  } else if (t.kind === "director") {
+    const side = t.volley % 2 ? -1 : 1;
+    for (const bank of [-1, 1]) {
+      const horn = { x: t.x + bank * 35, y: t.y, r: 13 };
+      fan(
+        g,
+        horn,
+        bank * -0.22 + side * 0.2,
+        t.phase + 2,
+        0.17,
+        speed,
+        bank === side,
+      );
+    }
+  } else if (t.kind === "tyrant") {
     fan(g, t, heading, t.phase === 1 ? 3 : 5, 0.145, speed, true);
   } else if (t.kind === "bearer") {
     for (const side of [-1, 1]) {

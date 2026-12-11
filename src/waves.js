@@ -74,8 +74,7 @@ export function dropPair(g) {
   g.dropNo++;
 }
 export function addRelay(g, x, linked = false) {
-  const hp =
-    (linked ? [30, 95, 180] : [13, 30, 58])[g.chapter] * (1 + g.lap * 0.32);
+  const hp = (linked ? g.level.shieldHP : g.level.relayHP) * (1 + g.lap * 0.32);
   g.targets.push({
     type: "relay",
     kind: "relay",
@@ -94,14 +93,33 @@ export function addRelay(g, x, linked = false) {
     upload: 6.8,
   });
 }
-export function stamp(g, x, half, windup) {
-  g.strikes.push({ x, half, remaining: windup, total: windup, hit: false });
+export function stamp(g, x, half, windup, marking) {
+  g.strikes.push({
+    x,
+    half,
+    remaining: windup,
+    total: windup,
+    hit: false,
+    ...marking,
+  });
+}
+export function echoStrike(g) {
+  stamp(g, clamp(g.x, -155, 155), 30, 1.28, { echo: true });
+  g.emit("echo");
+}
+export function carrierSweep(g, direction) {
+  for (let i = 0; i < 3; i++) {
+    stamp(g, direction * (i - 1) * 78, 32, 1.25 + i * 0.48, { beat: i + 1 });
+  }
+  g.emit("sweep");
 }
 export function incident(g) {
   const set = g.leg.incident,
     seq = g.incidentNo++;
   const kind = set === "mixed" ? ["uplink", "scan", "curtain"][seq % 3] : set;
-  if (kind === "uplink") {
+  if (kind === "echo") echoStrike(g);
+  else if (kind === "sweep") carrierSweep(g, seq % 2 ? -1 : 1);
+  else if (kind === "uplink") {
     addRelay(g, (seq % 2 ? 1 : -1) * (104 + g.random() * 34));
     g.emit("uplink");
   } else if (kind === "scan") {
@@ -132,6 +150,16 @@ export function spawnWave(g, escort = false) {
       y = -5 - row * 21,
       k = kind;
     switch (formation) {
+      case "ribbon":
+        x =
+          (i % 2 ? 1 : -1) *
+          (65 + 38 * Math.sin(Math.floor(i / 2) * 0.7 + seq));
+        y -= Math.floor(i / 2) * 12;
+        break;
+      case "chevron":
+        x = clamp(center * 0.4 + ((i % 7) - 3) * 28, -176, 176);
+        y -= Math.abs((i % 7) - 3) * 21 + Math.floor(i / 7) * 22;
+        break;
       case "pincer":
         x = (i % 2 ? 1 : -1) * (126 - (Math.floor(i / 2) % 4) * 16);
         y -= Math.floor(i / 2) * 5;
@@ -195,7 +223,7 @@ export function spawnBoss(g) {
     x: 0,
     y: -35,
     r: 48,
-    size: [148, 157, 174][g.chapter],
+    size: g.level.bossSize,
     age: 0,
     flash: 0,
     hp,

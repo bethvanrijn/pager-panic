@@ -19,12 +19,15 @@ import {
   dropPair,
   addRelay,
   incident,
+  echoStrike,
+  carrierSweep,
 } from "./waves.js";
 
 import {
   ShotPool,
   enemyVolley,
   bossVolley,
+  replayFan,
   curtain,
   advanceFire,
 } from "./fire.js";
@@ -100,6 +103,15 @@ export class ShiftRun {
       this.recruit("agent", chapter * 2);
       this.power += chapter * 0.6;
       this.rate += chapter * 0.15;
+      if (chapter >= 3) {
+        // Direct starts get a working late-game build, including crowd control.
+        this.recruit("rover", 8);
+        this.recruit("oracle", 4);
+        this.pierce = 2;
+        this.splash = 1;
+        this.regen = 0.5;
+        this.shield = 2;
+      }
     }
     this.startChapter(chapter);
   }
@@ -234,7 +246,7 @@ export class ShiftRun {
       const threshold =
         t.phase === 1
           ? 0.55
-          : t.kind === "calendar" && t.phase === 2
+          : this.level.threePhases && t.phase === 2
             ? 0.24
             : 0;
       if (threshold && t.hp <= t.max * threshold) {
@@ -458,6 +470,17 @@ export class ShiftRun {
         t.x = clamp(t.base + Math.sin(t.age * 1.65 + t.phase) * 22, -184, 184);
       if (t.kind === "drone" && t.y > 245)
         t.x += clamp(this.x - t.x, -14, 14) * dt;
+      if (t.kind === "chime")
+        t.x = clamp(
+          t.base + Math.tanh(3 * Math.sin(t.age * 1.7 + t.phase)) * 34,
+          -181,
+          181,
+        );
+      if (t.kind === "spool" && t.y > 80) {
+        // Spool up at depth, then release the accumulated slack in one dive.
+        const cycle = (t.age + t.phase) % 2.4;
+        t.y += dt * t.speed * (cycle < 1.35 ? -0.76 : 1.1);
+      }
       t.y +=
         dt *
         t.speed *
@@ -493,6 +516,10 @@ export class ShiftRun {
       (this.chapter === 0 ? 85 : 112);
     t.guard = Math.max(0, t.guard - dt);
     if (t.y < 80) return;
+    if (t.echoIn > 0) {
+      t.echoIn -= dt;
+      if (t.echoIn <= 0) replayFan(this, t);
+    }
     t.fireIn -= dt;
     if (t.fireIn <= 0) {
       t.volley++;
@@ -504,6 +531,12 @@ export class ShiftRun {
     t.attack -= dt;
     if (t.attack <= 0) {
       t.stamp++;
+      if (t.kind === "worm" || t.kind === "director") {
+        if (t.kind === "worm") echoStrike(this);
+        else carrierSweep(this, t.stamp % 2 ? 1 : -1);
+        t.attack = t.phase === 1 ? 5.7 : 4.6;
+        return;
+      }
       const windup = t.phase >= 2 ? 1.04 : 1.28;
       const pos = clamp(
         this.x + (this.chapter === 1 ? Math.sin(t.stamp) * 16 : 0),
@@ -686,6 +719,12 @@ export class ShiftRun {
         s.hit = true;
         if (Math.abs(this.x - s.x) <= s.half + 4) this.hitCore(18);
         this.emit("stamp", { x: s.x, y: FRONT });
+        if (s.echo) {
+          s.echo = false;
+          s.hit = false;
+          s.beat = 2;
+          s.remaining = s.total = 0.82;
+        }
       }
     }
     this.strikes = this.strikes.filter((s) => s.remaining > -0.25);

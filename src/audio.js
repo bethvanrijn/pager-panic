@@ -1,3 +1,4 @@
+import { shifts } from "./content.js";
 // Short synthesized cues and an original minor-key shift pulse.
 export class CabinetAudio {
   constructor() {
@@ -90,7 +91,7 @@ export class CabinetAudio {
     this.next = boss ? 0.215 : 0.29;
     const phrase = [0, 7, 12, 7, 3, 10, 7, 3, 0, 7, 12, 14, 10, 7, 3, 7],
       i = this.step++ % 16;
-    const root = [98, 110, 123.47][chapter];
+    const root = shifts[chapter].root;
     this.tone(root * 2 ** (phrase[i] / 12), 0.16, "triangle", 0.048);
     if (i % 4 === 0) this.tone(root / 2, 0.24, "sine", 0.12);
   }

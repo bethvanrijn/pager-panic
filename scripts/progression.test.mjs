@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ShiftRun } from "../src/simulation.js";
+import { shifts } from "../src/content.js";
+import { readSave } from "../src/storage.js";
 import { spawnBoss, spawnWave } from "../src/waves.js";
 
 function dismissBoss(game) {
@@ -20,7 +22,7 @@ test("a campaign dispatch holds the crew until the next shift is accepted once",
   });
   g.reward("hire");
   const count = g.crew.length;
-  for (let chapter = 0; chapter < 2; chapter++) {
+  for (let chapter = 0; chapter < shifts.length - 1; chapter++) {
     dismissBoss(g);
     assert.equal(g.phase, "intermission");
     const time = g.elapsed;
@@ -33,7 +35,10 @@ test("a campaign dispatch holds the crew until the next shift is accepted once",
   }
   dismissBoss(g);
   assert.equal(g.phase, "victory");
-  assert.equal(events.filter((event) => event === "intermission").length, 2);
+  assert.equal(
+    events.filter((event) => event === "intermission").length,
+    shifts.length - 1,
+  );
 });
 
 test("survival keeps its build and wave across repeated trips through every arena", () => {
@@ -53,11 +58,11 @@ test("survival keeps its build and wave across repeated trips through every aren
     const wave = g.survivalWave;
     dismissBoss(g);
     assert.equal(g.phase, "playing");
-    assert.equal(g.chapter, (i + 1) % 3);
+    assert.equal(g.chapter, (i + 1) % shifts.length);
     assert.equal(g.survivalWave, wave);
     assert.equal(g.crew.length, count);
   }
-  assert.equal(g.lap, 5);
+  assert.equal(g.lap, 15 / shifts.length);
   assert.ok(!events.includes("victory") && !events.includes("intermission"));
   g.hurt(101, false);
   assert.equal(g.phase, "defeat");
@@ -86,4 +91,37 @@ test("later survival waves send larger, tougher formations more frequently", () 
   game.survivalWave = 10000;
   for (let i = 0; i < 50; i++) spawnWave(game);
   assert.ok(game.targets.length <= 310);
+});
+
+test("an old campaign win opens the vault, and a partial save keeps its place", () => {
+  const data = {
+    unlocked: 2,
+    badges: [],
+    best: 38510,
+    muted: true,
+    survival: { seconds: 42, wave: 3, score: 4950 },
+  };
+  const descriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: () => JSON.stringify(data) },
+  });
+  try {
+    assert.equal(readSave().unlocked, 2);
+    data.badges.push("win");
+    const returning = readSave();
+    assert.equal(returning.unlocked, 3);
+    assert.deepEqual(returning.survival, data.survival);
+    assert.equal(returning.best, data.best);
+    assert.equal(returning.muted, true);
+    data.unlocked = 4;
+    assert.equal(readSave().unlocked, 4);
+  } finally {
+    if (descriptor)
+      Object.defineProperty(globalThis, "localStorage", descriptor);
+    else delete globalThis.localStorage;
+  }
 });

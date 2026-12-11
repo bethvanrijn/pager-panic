@@ -63,7 +63,7 @@ export function advanceAssault(g, dt) {
       t.flankTarget = x * 0.74;
     }
     t.speed = a.speed * (1 + (col % 3) * 0.04 + Math.min(4, g.lap) * 0.045);
-    t.hp = t.max = armored ? [11, 27, 48][g.chapter] : [2, 6, 11][g.chapter];
+    t.hp = t.max = armored ? g.level.rank.armor : g.level.rank.hp;
     t.size = armored ? 40 : 29;
     // The shoulders fold inward as the rear ranks catch the armored vanguard.
     t.drift =
@@ -71,7 +71,7 @@ export function advanceAssault(g, dt) {
       a.side * (row % 2 ? 0.08 : -0.08);
     a.sent++;
   }
-  a.nextRank = [0.24, 0.18, 0.13][g.chapter];
+  a.nextRank = g.level.rank.spacing;
 }
 
 // Compact ranks push as a group. Ordinary contact grace still protects the
@@ -81,7 +81,7 @@ export function resolvePressure(g, dt) {
   if (!a) return;
   a.impactIn -= dt;
   if ((a.contact || a.leaks) && (a.impactIn <= 0 || a.remaining === 0)) {
-    const bodies = Math.ceil(a.contact / [9, 6, 5][g.chapter]);
+    const bodies = Math.ceil(a.contact / g.level.rank.contact);
     const blocked = Math.min(g.shield, bodies);
     g.shield -= blocked;
     const lost = Math.min(g.crew.length - 1, bodies - blocked);

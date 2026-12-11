@@ -1,5 +1,13 @@
 # Release playtest
 
+## The morning broadcast · 1.3
+
+The desktop mouse pilot finished all twenty legs, nine mass assaults and five supervisor fights. It watched or skipped all four dispatches, then entered Overtime. The full campaign took 12:22 of active combat on that run. A former three-shift winner’s save opened Cold Storage directly. Both late shifts and their portrait dispatches were also exercised through the cabinet controls in phone-sized WebKit.
+
+![The Tape Worm shields its reels as the crew approaches the archive](playtest/worm-2.webp)
+
+![The Snooze Director guards two relay links above the clouds](playtest/director-3.webp)
+
 ## Return Fire · 1.1
 
 The mouse pilot completed twelve legs, five mass assaults and three supervisors in 7:25 of active combat. It took 15 core hits, lost 28 recruits, opened 42 crates and finished with 82 survivors and 76 clock integrity. Enemies fired 873 rounds. Restarting and parking at center lost the clock in 17 seconds. A separate parked maximum-offense build lost four defenders to the final mass assault. The same build stopped every attacker when piloted.

@@ -69,13 +69,15 @@ try {
   // Model a returning campaign player. All playback uses the public controls.
   await p.evaluate((name) => {
     const save = JSON.parse(localStorage.getItem(name));
-    save.unlocked = 2;
+    save.unlocked = 4;
     localStorage.setItem(name, JSON.stringify(save));
   }, key);
   await p.reload();
   for (const [chapter, title] of [
     [1, "Forwarding address."],
     [2, "Out of office."],
+    [3, "Yesterday, again."],
+    [4, "Please hold for dawn."],
   ]) {
     await p.locator('[data-chapter="' + chapter + '"]').tap();
     await p.getByRole("button", { name: "Replay dispatch" }).tap();
@@ -96,7 +98,19 @@ try {
     assert.ok(
       await p.getByRole("button", { name: "Start this shift" }).isVisible(),
     );
-    await p.locator("#close-dialog").tap();
+    if (chapter >= 3) {
+      await p.getByRole("button", { name: "Start this shift" }).tap();
+      await p.waitForFunction(
+        () => Number(document.querySelector("#score").textContent) > 0,
+      );
+      assert.ok(
+        (await p.locator("#shift-label").textContent()).includes(
+          "Shift 0" + (chapter + 1),
+        ),
+      );
+      await p.locator(".hud button").tap();
+      await p.getByRole("button", { name: "Cabinet", exact: true }).tap();
+    } else await p.locator("#close-dialog").tap();
   }
   assert.equal(
     await p.evaluate(() => localStorage.getItem("pager-panic.intro.v1")),
@@ -104,7 +118,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Both portrait dispatches played. Skip, natural ending and intro preference passed.",
+    "All four portrait dispatches played. Skip, natural ending and intro preference passed.",
   );
 } finally {
   await browser.close();

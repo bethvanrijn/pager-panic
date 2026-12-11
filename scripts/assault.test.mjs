@@ -49,7 +49,7 @@ function fly(steer) {
   };
 }
 
-test("the final assault can break a fully equipped crew and rewards interception", () => {
+test("the orbital assault can break a fully equipped crew and rewards interception", () => {
   const parked = fly(false),
     piloted = fly(true);
   assert.ok(parked.crewLost > 0 && parked.clockDamage > 0);

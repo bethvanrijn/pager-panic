@@ -67,7 +67,10 @@ const inRun = () => !!run;
 function refresh() {
   $("#hiscore").textContent = fmt(save.best);
   $("#unlocked").textContent =
-    String(save.unlocked + 1).padStart(2, "0") + " / 03 unlocked";
+    String(save.unlocked + 1).padStart(2, "0") +
+    " / " +
+    String(shifts.length).padStart(2, "0") +
+    " unlocked";
   sound.innerHTML =
     icon(save.muted ? "muted" : "volume") +
     "<span>Sound " +
@@ -222,6 +225,16 @@ function events(name, e = {}) {
   if (name === "curtain") {
     audio.play("warn");
     say("Bullet curtain", "Find the gap", 1.1);
+  }
+  if (name === "echo" || name === "sweep") {
+    audio.play("warn");
+    say(
+      name === "echo" ? "Tape echo" : "Carrier sweep",
+      name === "echo"
+        ? "Two pulses in the marked lane"
+        : "Cross behind the first pulse",
+      1.55,
+    );
   }
   if (name === "uplink") {
     audio.play("warn");
@@ -659,6 +672,16 @@ function guide(tab = "Controls") {
         "Three phases combine expanding fans, paired reservations and a wall of pink fire with an open lane.",
       ) +
       row(
+        "worm",
+        "Tape Worm",
+        "Spool Divers stall and then dive. The Tape Worm records a fan of shots and fires a copy down the same line. Let the echo pass before crossing back.",
+      ) +
+      row(
+        "director",
+        "Snooze Director",
+        "Bellhops glide between lanes and ring twin shots. The transmitter paints three bands in order. Cross into the first band after it fires.",
+      ) +
+      row(
         "wisp",
         "Calendar Invites",
         "These flyers weave and accelerate. Fork Clerks split into two swarm units. Invoice Haulers carry armor through the crowd.",
@@ -765,11 +788,7 @@ function chapter(i) {
       '">' +
       row(s.boss, s.bossName, s.quote) +
       '<p class="dialog-copy">' +
-      [
-        "Someone paged Nell at the municipal clock exchange. Keep the last public alarm running until relief arrives.",
-        "The scheduler moved into cooling hall seven. Follow the signal past the invoice haulers and their multiplying clerks.",
-        "Tomorrow is double-booked. Take the orbital GPU bridge and cancel the appointment in person.",
-      ][i] +
+      s.description +
       "</p>" +
       (available
         ? '<button class="primary" data-begin="' +

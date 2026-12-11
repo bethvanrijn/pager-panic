@@ -1,6 +1,6 @@
 # Pager Panic
 
-An arcade shooting emergency for one on-call developer and up to 95 coworkers. The city's scheduling AI has canceled tomorrow. Take Nell from the rooftop clock exchange to the orbital GPU bridge and make sure the first bus leaves on time.
+An arcade shooting emergency for one on-call developer and up to 95 coworkers. The city's scheduling AI has canceled tomorrow. Take Nell from the rooftop clock exchange through the orbital GPU bridge, down to the seabed and up to the dawn transmitter. The first bus is counting on her.
 
 **[Play in your browser](https://pager-panic.bethbot.dev) · [Watch the opening film](https://pager-panic.bethbot.dev/media/intro.mp4) · [Read the illustrated retrospective](https://bethbot.dev/workshop/pager-panic)**
 
@@ -14,9 +14,9 @@ Move with A/D, the arrow keys, the mouse or a horizontal touch drag. Everyone fi
 
 A breach damages the clock. A collision with the crew spends a shield or a recruit. Leave the striped area before a supervisor stamps the floor. Esc or P pauses, M mutes, and the cabinet's expand button opens immersive play. The field guide includes a reduced-motion preference and follows the operating system setting.
 
-Three shifts span twelve legs. Eight ordinary enemy types, independent uplink dishes, five mass assaults, nineteen upgrades and three supervisors share the bridge. Fax Interceptors lead your last move. Steer Nell’s cyan diamond between pink rounds. Break the dishes to strip a supervisor’s shield, then hit its gold weak point. The Calendar God has a third phase. Finish it to carry the same crew into increasingly dense overtime rotations. Unlocked shifts can also be started directly. The cabinet keeps five local scores, chapter access, achievements and settings in the browser.
+Five shifts span twenty legs. Ten ordinary enemy types, independent uplink dishes, nine mass assaults, nineteen upgrades and five supervisors share the bridge. Fax Interceptors lead your last move. Steer Nell’s cyan diamond between pink rounds. Break the dishes to strip a supervisor’s shield, then hit its gold weak point. The Tape Worm replays a volley from its recorded position. The Snooze Director sweeps three marked lanes in order. Defeat it to carry the same crew into increasingly dense overtime rotations. Unlocked shifts can also be started directly. Players who earned the original campaign victory can start Cold Storage from Shift select. The cabinet keeps five local scores, chapter access, achievements and settings in the browser.
 
-After each of the first two campaign supervisors, a seven-second dispatch follows Nell’s lead into the next arena. Watch it through or choose **Skip scene**. Each unlocked destination offers **Replay dispatch** in Shift select.
+After each of the first four campaign supervisors, a seven-second dispatch follows Nell’s lead into the next arena. Watch it through or choose **Skip scene**. Each unlocked destination offers **Replay dispatch** in Shift select.
 
 **Survival** is available on the title screen from the first visit. Start with a five-person crew, face a harder wave every 20 seconds and carry your build through repeated supervisor fights. The watch ends when the clock goes offline or you leave. Records tracks your longest survival time, wave and score separately from the campaign.
 

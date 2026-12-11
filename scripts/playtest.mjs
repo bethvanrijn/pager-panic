@@ -152,11 +152,13 @@ try {
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   const seen = new Set();
   let g;
-  for (let i = 0; i < 4100; i++) {
+  for (let i = 0; i < 7600; i++) {
     await steer(page);
     g = await state(page);
     if (g.phase === "intermission") {
-      const film = g.chapter === 0 ? "forwarding" : "reservation";
+      const film = ["forwarding", "reservation", "restore", "airtime"][
+        g.chapter
+      ];
       await page.waitForFunction(
         () => document.querySelector("#film-poster").hidden,
       );
@@ -246,7 +248,11 @@ try {
       const name = boss.kind + "-" + boss.phase;
       if (!seen.has(name)) {
         seen.add(name);
-        if (boss.phase === 2 || boss.kind === "calendar")
+        if (
+          boss.phase === 2 ||
+          boss.kind === "calendar" ||
+          boss.kind === "director"
+        )
           await shot(page, name);
       }
     }
@@ -254,12 +260,16 @@ try {
   }
   console.log("campaign", g, "captures", [...seen]);
   assert.equal(g.phase, "victory");
-  assert.equal(g.bosses, 3);
-  assert.equal(g.assaults, 5);
+  assert.equal(g.bosses, 5);
+  assert.equal(g.assaults, 9);
   assert.ok(
     seen.has("mass-assault") &&
       seen.has("forwarding") &&
-      seen.has("reservation"),
+      seen.has("reservation") &&
+      seen.has("restore") &&
+      seen.has("airtime") &&
+      seen.has("worm-2") &&
+      seen.has("director-3"),
   );
   assert.ok(g.opened > 7 && g.peak >= 16);
   assert.ok(
@@ -269,7 +279,7 @@ try {
       g.coreHits > 0,
   );
   assert.ok(seen.has("relay-shield") && seen.has("calendar-3"));
-  assert.equal([...seen].filter((tag) => tag.startsWith("leg-")).length, 12);
+  assert.equal([...seen].filter((tag) => tag.startsWith("leg-")).length, 20);
   await shot(page, "victory");
   await page.getByRole("button", { name: "Play overtime" }).click();
   await frame(page, 200);

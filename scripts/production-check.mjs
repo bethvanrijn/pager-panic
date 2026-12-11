@@ -73,6 +73,8 @@ try {
       "shift-0.webp",
       "shift-1.webp",
       "shift-2.webp",
+      "shift-3.webp",
+      "shift-4.webp",
     ])
       assert.ok(
         loaded.includes("/art/" + asset),
@@ -84,6 +86,26 @@ try {
       "played the intro, opened the first crate and resumed on",
       url,
     );
+    if (!phone) {
+      // A returning winner already earned the right to start after the orbital fight.
+      await p.evaluate(() => {
+        const key = "pager-panic.cabinet.v1";
+        const save = JSON.parse(localStorage.getItem(key));
+        Object.assign(save, { unlocked: 2, badges: ["win"], best: 98765 });
+        localStorage.setItem(key, JSON.stringify(save));
+      });
+      await p.reload();
+      assert.match(await p.locator("#unlocked").innerText(), /04 \/ 05/);
+      assert.equal(await p.locator("#hiscore").innerText(), "098765");
+      await p.locator('[data-chapter="3"]').click();
+      await p.getByRole("button", { name: "Start this shift" }).click();
+      await p.waitForFunction(
+        () => Number(document.querySelector("#score").textContent) > 0,
+      );
+      assert.match(await p.locator("#shift-label").innerText(), /Shift 04/i);
+      assert.deepEqual(errors, []);
+      console.log("Returning three-shift winner started Cold Storage.");
+    }
     await context.close();
   }
 } finally {
