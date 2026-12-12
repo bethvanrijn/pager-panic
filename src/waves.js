@@ -28,10 +28,11 @@ export function addEnemy(g, kind, x, y, phase = 0, armed = false) {
   g.targets.push(enemy);
   return enemy;
 }
-export function crate(g, key, x, y, hp) {
+export function crate(g, key, x, y, hp, marked = false) {
   g.targets.push({
     id: g.id++,
     type: "crate",
+    marked: marked && g.mode === "campaign",
     kind: "crate",
     key,
     x,
@@ -68,8 +69,8 @@ export function dropPair(g) {
     g.chapter * 4 +
     Math.min(32, Math.floor(g.crew.length * 0.36)) +
     g.lap * 4;
-  crate(g, a, side * LANES[1], 20, hp);
-  crate(g, b, side * LANES[4], 18, hp + 1);
+  crate(g, a, side * LANES[1], 20, hp, g.dropNo % 2 === 0);
+  crate(g, b, side * LANES[4], 18, hp + 1, g.dropNo % 2 === 1);
   for (const box of g.targets.slice(-2)) box.pair = g.dropNo;
   g.dropNo++;
 }
@@ -77,6 +78,7 @@ export function addRelay(g, x, linked = false) {
   const hp = (linked ? g.level.shieldHP : g.level.relayHP) * (1 + g.lap * 0.32);
   g.targets.push({
     type: "relay",
+    marked: linked && g.mode === "campaign" && g.chapter >= 3,
     kind: "relay",
     id: g.id++,
     x,

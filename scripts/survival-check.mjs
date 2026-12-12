@@ -52,6 +52,15 @@ try {
   );
   assert.ok(saved.survival.seconds >= 20 && saved.survival.wave > 1);
   assert.equal(saved.unlocked, 0);
+  assert.equal(
+    await p.evaluate(
+      () =>
+        Object.keys(localStorage).filter((k) =>
+          k.startsWith("pager-panic.pocket."),
+        ).length,
+    ),
+    0,
+  );
   assert.equal(saved.best, 0);
   assert.equal(saved.scores.length, 0);
   await p.getByRole("button", { name: "Retry survival" }).tap();

@@ -146,13 +146,13 @@ export class ShiftRun {
     this.aim = 0;
     this.direction = 0;
     if (ch === 0 && !this.lap) {
-      crate(this, "hire", 0, 171, 3);
+      crate(this, "hire", 0, 171, 3, true);
       for (let i = 0; i < 3; i++) {
         addEnemy(this, "kid", -106 + i * 16, 92 - i * 14, 0, i === 0);
         addEnemy(this, "drone", 100 + i * 17, 45 - i * 12, 0, i === 1);
       }
     } else {
-      crate(this, ch === 1 ? "ai" : "oracle", 0, 105, 4 + ch * 2);
+      crate(this, ch === 1 ? "ai" : "oracle", 0, 105, 4 + ch * 2, true);
     }
     this.emit("chapter", {
       chapter: ch,
@@ -281,6 +281,7 @@ export class ShiftRun {
         for (const other of this.targets)
           if (other.pair === t.pair) other.dead = true;
       this.reward(t.key);
+      if (t.marked) this.emit("packing");
       this.emit("burst", { x: t.x, y: t.y, kind: "gold" });
       return;
     }

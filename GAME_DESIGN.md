@@ -44,3 +44,7 @@ Four named legs in each shift introduce these problems in different combinations
 ## The morning broadcast
 
 Clearing the orbital GPU array frees a calendar entry, but the deep-sea archive keeps restoring yesterday. Cold Storage teaches players to dodge a replayed attack and stay off the marked lane until both pulses pass. Its Tape Worm supervisor fires echo volleys from its magnetic reels. On the summit in Good Morning, World, staggered transmitter sweeps give the player a moving gap to cross. Defeating the Snooze Director lets Nell broadcast the alarm to the entire valley.
+
+## Nell’s pocket
+
+The campaign leaves small objects in the places Nell passes. One side of a supply pair has a torn paper label. Its contents can include a folded scrap. Passing a particular stop or disconnecting a supervisor’s linked dishes can also turn up an object. The cabinet rail briefly shows a line from it. Opening it holds the clock. The pocket only lists what this browser has found, newest on top. Older shifts can be revisited to look inside missed crates.

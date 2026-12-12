@@ -18,6 +18,8 @@ Five shifts span twenty legs. Ten ordinary enemy types, independent uplink dishe
 
 After each of the first four campaign supervisors, a seven-second dispatch follows Nell’s lead into the next arena. Watch it through or choose **Skip scene**. Each unlocked destination offers **Replay dispatch** in Shift select.
 
+Watch the packing labels. When Nell pockets something, tap its line on the cabinet rail to read it. **Field guide → Pocket** keeps the things you have found on this device.
+
 **Survival** is available on the title screen from the first visit. Start with a five-person crew, face a harder wave every 20 seconds and carry your build through repeated supervisor fights. The watch ends when the clock goes offline or you leave. Records tracks your longest survival time, wave and score separately from the campaign.
 
 ## Run the cabinet
@@ -37,6 +39,7 @@ Vite builds a static site in `dist/`. Production uses the Vercel project `pager-
 vercel deploy --prod --scope beth-van-rijn
 node scripts/production-check.mjs https://pager-panic.bethbot.dev
 node scripts/survival-check.mjs https://pager-panic.bethbot.dev
+node scripts/pocket-check.mjs https://pager-panic.bethbot.dev
 ```
 
 ## Playtest
@@ -59,6 +62,7 @@ The campaign pilot reads the visible game state in a development session and mov
 | `src/content.js`, `src/waves.js` | Chapter decks, unit definitions, supply pairs and wave formations |
 | `src/simulation.js` | Fixed-step state, crowd layout, pooled projectiles, collision grid, boss stamps and progression |
 | `src/fire.js`, `src/assault.js` | Hostile firing patterns, projectile pools, mass ranks and breach accounting |
+| `src/finds.js` | Recoverable papers, recordings and service records for each campaign shift |
 | `src/renderer.js` | Projection, cached terrain, atlas animation, effects and hit feedback |
 | `src/input.js`, `src/audio.js` | Keyboard, pointer, touch and the synthesized score |
 | `src/storage.js`, `src/main.js` | Local records, screens, preferences, cabinet controls and the frame loop |

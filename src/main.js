@@ -1,3 +1,4 @@
+import { finds } from "./finds.js";
 import { ShiftRun } from "./simulation.js";
 import { Renderer } from "./renderer.js";
 import { CabinetAudio } from "./audio.js";
@@ -6,6 +7,8 @@ import { createIntro, interludes } from "./intro.js";
 import { shifts, upgrades, badges, SURVIVAL_WAVE_SECONDS } from "./content.js";
 import {
   readSave,
+  readPocket,
+  keepFind,
   writeSave,
   readIntroOutcome,
   rememberIntro,
@@ -27,7 +30,8 @@ const esc = (s) =>
   );
 const renderer = new Renderer($("#game")),
   audio = new CabinetAudio(),
-  save = readSave();
+  save = readSave(),
+  pocket = new Set(readPocket());
 const intro = createIntro(
   audio,
   () => closeFilm("watched"),
@@ -45,6 +49,7 @@ let run = null,
   paused = false,
   starting = false,
   toastTime = 0,
+  paperTime = 0,
   acc = 0,
   last = 0,
   hudTime = 0,
@@ -116,6 +121,60 @@ function say(tag, title, time = 1.8) {
   $("#notice").hidden = false;
   toastTime = time;
 }
+function putPagerAway() {
+  paperTime = 0;
+  $("#pocket-pager").hidden = true;
+  $(".control-key").hidden = false;
+}
+function pocketFind(event) {
+  if (run?.mode !== "campaign") return;
+  const item = finds.find((f) => f.shift === run.chapter && f.event === event);
+  if (!item || pocket.has(item.id)) return;
+  pocket.add(item.id);
+  keepFind(item.id);
+  const pager = $("#pocket-pager");
+  pager.hidden = false;
+  $(".control-key").hidden = true;
+  pager.querySelector("b").textContent = "“" + item.glimpse + "”";
+  pager.setAttribute("aria-label", "Read " + item.title + " in Nell’s pocket");
+  paperTime = 12;
+}
+function pocketContents() {
+  if (!pocket.size)
+    return '<p class="dialog-copy">An empty pocket. Check the packing inside the campaign supply crates.</p>';
+  const byId = new Map(finds.map((item) => [item.id, item]));
+  return [...pocket]
+    .reverse()
+    .map((id, index) => {
+      const item = byId.get(id);
+      const location = shifts[item.shift].name + " · " + item.source;
+      const image = item.sketch
+        ? '<img class="pocket-sketch" src="/art/pocket-' +
+          item.sketch +
+          '.png" alt="' +
+          esc(item.alt) +
+          '">'
+        : "";
+      return (
+        '<details class="pocket-item ' +
+        item.kind +
+        '"' +
+        (index === 0 ? " open" : "") +
+        "><summary>" +
+        "<span><b>" +
+        esc(item.title) +
+        "</b><small>" +
+        esc(location) +
+        "</small></span></summary>" +
+        '<div class="pocket-leaf"><p>' +
+        esc(item.text) +
+        "</p>" +
+        image +
+        "</div></details>"
+      );
+    })
+    .join("");
+}
 function badge(id) {
   if (!save.badges.includes(id)) {
     save.badges.push(id);
@@ -163,12 +222,17 @@ function report({ tag, title, copy, img, stats = "", actions }) {
   $("#result-copy").textContent = copy;
   $("#result-image").src = "/art/" + img + ".png";
   $("#result-stats").innerHTML = stats;
-  $("#result-actions").innerHTML = actions;
+  $("#result-actions").innerHTML =
+    actions + (pocket.size ? btn("Nell’s pocket", "pocket") : "");
   $("#modal-screen").hidden = false;
   $("#result-actions button")?.focus({ preventScroll: true });
 }
 function events(name, e = {}) {
   renderer.event(name, e);
+  if (name === "chapter") putPagerAway();
+  if (name === "packing" || name === "exposed" || name === "victory")
+    pocketFind(name);
+  if (name === "leg" && e.index === 1) pocketFind("route");
   if (name === "intermission") {
     resetInput();
     save.unlocked = Math.max(save.unlocked, e.chapter + 1);
@@ -304,7 +368,7 @@ function events(name, e = {}) {
       tag: run.score > previous ? "New local high score" : "Shift receipt",
       title: win ? "Tomorrow is on." : "Clock offline.",
       copy: win
-        ? "06:00. The first bus leaves on time. Payroll has approved overtime."
+        ? "06:00. The first bus leaves on time. At the corner the driver sees someone running. He opens the doors again."
         : "The city slept through its alarm. Another crew can still make morning.",
       img: win ? "dawn" : "offline",
       stats:
@@ -400,6 +464,7 @@ async function fullscreen() {
   }
 }
 function home() {
+  putPagerAway();
   saveSurvival();
   paused = false;
   run = null;
@@ -533,6 +598,10 @@ function frame(now) {
         syncHud();
         hudTime = 0.08;
       }
+      if (paperTime > 0) {
+        if (document.activeElement !== $("#pocket-pager")) paperTime -= dt;
+        if (paperTime <= 0) putPagerAway();
+      }
       if (toastTime > 0) {
         toastTime -= dt;
         if (toastTime <= 0) $("#notice").hidden = true;
@@ -615,8 +684,9 @@ const row = (img, title, desc) =>
   desc +
   "</p></div></div>";
 function guide(tab = "Controls") {
-  const tabs = ["Controls", "Threats", "Upgrades"];
+  const tabs = ["Controls", "Threats", "Upgrades", "Pocket"];
   let body = "";
+  if (tab === "Pocket") body = pocketContents();
   if (tab === "Controls")
     body =
       row(
@@ -701,7 +771,9 @@ function guide(tab = "Controls") {
         .join("");
   openDialog(
     "Operator manual",
-    '<h2>Field guide</h2><div class="dialog-tabs">' +
+    "<h2>" +
+      (tab === "Pocket" ? "Nell’s pocket" : "Field guide") +
+      '</h2><div class="dialog-tabs">' +
       tabs
         .map(
           (t) =>
@@ -826,6 +898,7 @@ const handlers = {
   pause,
   mute,
   guide: () => guide(),
+  pocket: () => guide("Pocket"),
   records,
   credits,
   fullscreen,

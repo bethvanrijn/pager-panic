@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
+import { finds } from "../src/finds.js";
 import { ShiftRun } from "../src/simulation.js";
 import { aimPilot } from "./pilot.mjs";
 import { addEnemy } from "../src/waves.js";
@@ -281,6 +282,18 @@ try {
   assert.ok(seen.has("relay-shield") && seen.has("calendar-3"));
   assert.equal([...seen].filter((tag) => tag.startsWith("leg-")).length, 20);
   await shot(page, "victory");
+  await page
+    .getByRole("button", { name: "Nell’s pocket", exact: true })
+    .click();
+  const slips = page.locator(".pocket-item");
+  assert.equal(await slips.count(), finds.length);
+  assert.match(await slips.first().innerText(), /Under the snooze key/);
+  assert.equal(await page.locator(".pocket-item[open]").count(), 1);
+  await slips.filter({ hasText: "Window study" }).locator("summary").click();
+  await page
+    .locator('img[src="/art/pocket-web.png"]')
+    .waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Play overtime" }).click();
   await frame(page, 200);
   assert.equal((await state(page)).lap, 1);

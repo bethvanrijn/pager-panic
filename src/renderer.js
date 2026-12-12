@@ -455,6 +455,23 @@ export class Renderer {
         t.flash > 0.055 &&
           (t.type !== "boss" || Math.floor(this.clock * 12) % 3 === 0),
       );
+      if (t.marked) {
+        this.sprite(
+          "pencil-tag",
+          x + s * 0.31,
+          y + s * 0.22,
+          clamp(s * 0.38, 13, 25),
+        );
+      }
+      if (t.loosePaperAt !== undefined && t.age - t.loosePaperAt < 1.2) {
+        const fall = this.quiet ? 0 : (t.age - t.loosePaperAt) * 19;
+        this.sprite(
+          "pencil-tag",
+          this.x(t.x + 35, t.y),
+          y + (7 + fall) * u,
+          18 * u,
+        );
+      }
       if (t.echoIn > 0) {
         const ey = t.echoY + t.r * 0.52;
         c.strokeStyle = "#ff93c5";

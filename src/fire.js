@@ -109,6 +109,16 @@ export function bossVolley(g, t) {
   } else if (t.kind === "director") {
     const side = t.volley % 2 ? -1 : 1;
     for (const bank of [-1, 1]) {
+      if (
+        bank === 1 &&
+        g.mode === "campaign" &&
+        !g.lap &&
+        t.phase === 3 &&
+        t.loosePaperAt === undefined
+      ) {
+        t.loosePaperAt = t.age;
+        continue;
+      }
       const horn = { x: t.x + bank * 35, y: t.y, r: 13 };
       fan(
         g,

@@ -1345,3 +1345,108 @@ html:has(#film-screen[open]) {
     font-size: 10px;
   }
 }
+
+#pocket-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  padding: 0 9px 0 0;
+  text-align: left;
+  color: #f4e4bd;
+}
+#pocket-pager img {
+  image-rendering: pixelated;
+  flex: none;
+}
+#pocket-pager span {
+  min-width: 0;
+}
+#pocket-pager b,
+#pocket-pager small {
+  display: block;
+}
+#pocket-pager small {
+  color: #aebdce;
+  font: 9px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+#pocket-pager b {
+  font: 600 14px/1.25 var(--sans);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#pocket-pager:hover b {
+  text-decoration: underline;
+}
+.pocket-item {
+  margin: 8px 0;
+  border: 1px solid #554c55;
+  background: #292631;
+}
+.pocket-item summary {
+  display: list-item;
+  padding: 11px 13px;
+  cursor: pointer;
+  color: #e6d8b9;
+}
+.pocket-item summary::marker {
+  color: #bdab8d;
+}
+.pocket-item summary span {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 90%;
+}
+.pocket-item summary b,
+.pocket-item summary small {
+  display: block;
+}
+.pocket-item summary b {
+  font: 700 16px/1.2 var(--sans);
+}
+.pocket-item summary small {
+  margin-top: 3px;
+  color: #c7baca;
+  font: 11px/1.4 var(--mono);
+}
+.pocket-leaf {
+  margin: 0 12px 12px;
+  padding: 16px clamp(12px, 3vw, 19px);
+}
+.pocket-leaf p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.paper .pocket-leaf {
+  color: #283b54;
+  background: linear-gradient(
+    114deg,
+    #e8d7b5 19%,
+    #f4e6c9 48%,
+    #dfcda8 49%,
+    #eee0bf 51%
+  );
+  font:
+    17px/1.45 Georgia,
+    serif;
+  box-shadow: 2px 3px #15141a;
+}
+.signal .pocket-leaf {
+  color: #b3e5d7;
+  font: 13px/1.6 var(--mono);
+  border-left: 2px solid #668e88;
+  background: #17262b;
+}
+.pocket-sketch {
+  display: block;
+  width: min(230px, 100%);
+  height: auto;
+  margin-top: 9px;
+  image-rendering: pixelated;
+}
