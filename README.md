@@ -38,6 +38,7 @@ Vite builds a static site in `dist/`. Production uses the Vercel project `pager-
 ```sh
 vercel deploy --prod --scope beth-van-rijn
 node scripts/production-check.mjs https://pager-panic.bethbot.dev
+node scripts/hd-check.mjs https://pager-panic.bethbot.dev
 node scripts/survival-check.mjs https://pager-panic.bethbot.dev
 node scripts/pocket-check.mjs https://pager-panic.bethbot.dev
 ```

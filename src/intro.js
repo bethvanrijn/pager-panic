@@ -1,5 +1,5 @@
-// Each WebP is one second of the MP4 master, arranged as four by three frames.
-// The visual clock runs independently of permissions or hardware for media playback.
+// The HD player uses the media clock. Phones and the fallback player draw
+// one second per WebP sheet (four by three frames) on an independent clock.
 const fps = 12;
 const columns = 4;
 const opening = {
@@ -66,6 +66,8 @@ export function createIntro(audio, onEnd, onMute) {
   let film = opening;
   let duration = opening.duration;
   let session = 0;
+  let video = null;
+  let stallTimer;
 
   const sheets = new Map();
   let position = 0,
@@ -83,6 +85,7 @@ export function createIntro(audio, onEnd, onMute) {
     captionsOn = false;
 
   function now(t = performance.now()) {
+    if (video) return video.readyState ? video.currentTime : position;
     return Math.min(
       duration,
       position + (started === null ? 0 : (t - started) / 1000),
@@ -145,7 +148,74 @@ export function createIntro(audio, onEnd, onMute) {
     stopSound();
   }
   function schedule() {
-    if (screen.open && !raf) raf = requestAnimationFrame(paint);
+    if (screen.open && !video && !raf) raf = requestAnimationFrame(paint);
+  }
+  function releaseVideo() {
+    if (!video) return;
+    const clip = video;
+    video = null;
+    clearTimeout(stallTimer);
+    clip.pause();
+    clip.remove();
+    clip.removeAttribute("src");
+    clip.load();
+    canvas.hidden = false;
+  }
+  function useSheets() {
+    position = now();
+    releaseVideo();
+    if (withSound) prepareSound();
+    schedule();
+  }
+  function watchVideo(clip) {
+    clearTimeout(stallTimer);
+    if (playing || clip.readyState < 2 || clip.seeking)
+      stallTimer = setTimeout(() => {
+        if (video === clip) useSheets();
+      }, 3500);
+  }
+  async function playVideo(clip) {
+    watchVideo(clip);
+    try {
+      await clip.play();
+    } catch {
+      if (video === clip && playing && clip.paused) useSheets();
+    }
+  }
+  function startVideo() {
+    const clip = document.createElement("video");
+    if (!clip.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"'))
+      return false;
+    video = clip;
+    clip.playsInline = true;
+    clip.preload = "auto";
+    clip.volume = 0.45;
+    clip.muted = !withSound;
+    clip.setAttribute("aria-label", canvas.getAttribute("aria-label"));
+    clip.onloadedmetadata = () => {
+      if (video === clip && position) clip.currentTime = position;
+    };
+    clip.onloadeddata =
+      clip.ontimeupdate =
+      clip.onseeked =
+        () => {
+          if (video !== clip || clip.readyState < 2 || clip.seeking) return;
+          poster.hidden = true;
+          showPosition(clip.currentTime);
+          watchVideo(clip);
+        };
+    clip.onerror = () => {
+      if (video === clip) useSheets();
+    };
+    clip.onended = () => {
+      if (video === clip && playing) onEnd();
+    };
+    canvas.hidden = true;
+    canvas.after(clip);
+    clip.src = film.download;
+    if (playing) playVideo(clip);
+    else watchVideo(clip);
+    return true;
   }
   function loadSheet(index) {
     if (index >= duration || sheets.has(index)) return;
@@ -183,6 +253,7 @@ export function createIntro(audio, onEnd, onMute) {
     canvas.height = tall ? 480 : 270;
     displayed = wanted = -1;
     clearSheets();
+    if (video && tall) useSheets();
     schedule();
   }
   new ResizeObserver(fitPicture).observe(canvas.parentElement);
@@ -203,9 +274,16 @@ export function createIntro(audio, onEnd, onMute) {
     caption.hidden = !line;
     caption.textContent = line ? line.text : "";
   }
+  function showPosition(value) {
+    slider.value = String(value);
+    const label = clock(value) + " / " + clock(duration);
+    time.textContent = label;
+    slider.setAttribute("aria-valuetext", label);
+    updateCaption(value);
+  }
   function paint(t) {
     raf = 0;
-    if (!screen.open) return;
+    if (!screen.open || video) return;
     const value = now(t);
     const frame = Math.min(duration * fps - 1, Math.floor(value * fps));
     const index = Math.floor(frame / fps);
@@ -237,11 +315,7 @@ export function createIntro(audio, onEnd, onMute) {
       );
       displayed = frame;
       poster.hidden = true;
-      slider.value = String(value);
-      const label = clock(value) + " / " + clock(duration);
-      time.textContent = label;
-      slider.setAttribute("aria-valuetext", label);
-      updateCaption(value);
+      showPosition(value);
     }
     if (playing && value >= duration) {
       onEnd();
@@ -258,6 +332,11 @@ export function createIntro(audio, onEnd, onMute) {
     freeze();
     playing = false;
     toggle.textContent = "Play";
+    if (video) {
+      video.pause();
+      watchVideo(video);
+      return;
+    }
     // Settle the transport and picture together, including a tap between frames.
     slider.value = String(position);
     cancelAnimationFrame(raf);
@@ -268,21 +347,28 @@ export function createIntro(audio, onEnd, onMute) {
       pause();
       return;
     }
-    if (withSound) prepareSound();
     playing = true;
     toggle.textContent = "Pause";
+    if (video) return playVideo(video);
+    if (withSound) prepareSound();
     schedule();
   };
   sound.onclick = () => {
     withSound = !withSound;
     onMute(!withSound);
     soundLabel();
-    if (withSound) prepareSound();
+    if (video) video.muted = !withSound;
+    else if (withSound) prepareSound();
     else stopSound();
   };
   slider.oninput = () => {
     freeze();
     position = Number(slider.value);
+    if (video) {
+      if (video.readyState) video.currentTime = position;
+      watchVideo(video);
+      return;
+    }
     displayed = -1;
     schedule();
   };
@@ -336,7 +422,12 @@ export function createIntro(audio, onEnd, onMute) {
       screen.hidden = false;
       screen.showModal();
       fitPicture();
-      if (withSound) prepareSound();
+      const wide = matchMedia(
+        "(min-width: 960px), (min-width: 680px) and (hover: hover)",
+      ).matches;
+      const hd =
+        wide && !portrait && !navigator.connection?.saveData && startVideo();
+      if (!hd && withSound) prepareSound();
       loadCaptions(film.captions)
         .then((result) => {
           if (session !== current) return;
@@ -350,6 +441,7 @@ export function createIntro(audio, onEnd, onMute) {
       session++;
       playing = false;
       started = null;
+      releaseVideo();
       stopSound();
       cancelAnimationFrame(raf);
       raf = 0;

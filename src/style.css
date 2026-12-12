@@ -1251,6 +1251,7 @@ html:has(#film-screen[open]) {
   background: #080810;
 }
 .film-picture canvas,
+.film-picture video,
 #film-poster {
   position: absolute;
   inset: 0;

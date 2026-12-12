@@ -22,11 +22,15 @@ The illustration masters were generated with OpenAI image generation. All visual
 
 ## Opening film
 
-`art/tyrant-motion.mp4` is the four-second Veo 3.1 Fast image-to-video render generated on fal from a widescreen crop of the original cabinet cover. The Ticket Tyrant raises its claws and tears off the cancellation slip. `art/intro.py` cuts the full performance into the second scene, animates the rooftop and server-hall paintings, and stages the crew and swarm using the gameplay atlas. It draws the cancellation receipt and generates the pager tones and music. It exports a 14-second 1280 × 720 H.264 film with AAC audio and a matching poster into `public/media/`. The first-visit player draws one-second WebP sheets on canvas at 12 frames per second. The landscape sheets come from the final master. The portrait sheets reframe Nell, the original fal printer shot, the server hall and the title and reposition their lettering. A separate PCM score plays through the cabinet’s Web Audio controls. The downloadable master remains available at the original URL. English captions accompany both canvas layouts. The compositor requires Python, Pillow, fonttools with WOFF support, NumPy and FFmpeg.
+`art/tyrant-motion.mp4` is the four-second Veo 3.1 Fast image-to-video render generated on fal from a widescreen crop of the original cabinet cover. The Ticket Tyrant raises its claws and tears off the cancellation slip. `art/intro.py` cuts the full performance into the second scene, animates the rooftop and server-hall paintings, and stages the crew and swarm using the gameplay atlas. It draws the cancellation receipt and generates the pager tones and music.
+
+Wide screens play the 14-second 1920 × 1080 H.264/AAC master at 24 frames per second. The compositor keeps the original printer footage at full resolution, draws type at the output size and scales the atlas sprites with nearest-neighbor sampling. The phone player uses one-second WebP sheets at 12 frames per second with a separate PCM score. The portrait layout reframes Nell, the printer shot, the server hall and the title. If the browser blocks HD playback or the connection stalls, the player continues from the same point using the canvas sheets. Both players use the same English captions.
+
+The compositor requires Python, Pillow, fonttools with WOFF support, NumPy and FFmpeg. Add `--hd-only` to either render script to rebuild the HD films while keeping the existing canvas sheets and audio.
 
 ## Campaign dispatches
 
-`art/interludes.py` animates all five locations and the sprite atlas at 12 frames per second. The four seven-second films each have a six-note synth cue, English captions, a downloadable H.264/AAC master and separately composed landscape and portrait frame sheets. Run the script with the same Python environment and FFmpeg used for the opening short. The outputs live in `public/media/forwarding/`, `public/media/reservation/`, `public/media/restore/` and `public/media/airtime/`.
+`art/interludes.py` animates all five locations and the sprite atlas. The four seven-second films each have a six-note synth cue, English captions, a downloadable 1080p master at 24 frames per second and separately composed landscape and portrait frame sheets at 12 frames per second. Run the script with the same Python environment and FFmpeg used for the opening short. The outputs live in `public/media/forwarding/`, `public/media/reservation/`, `public/media/restore/` and `public/media/airtime/`.
 
 ## Expansion illustrations
 
