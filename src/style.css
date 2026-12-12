@@ -811,6 +811,12 @@ dialog::backdrop {
   width: 18px;
   height: 18px;
 }
+.stats-help {
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 7px 0 0 28px;
+}
 .badge-list {
   display: flex;
   gap: 6px;

@@ -1,4 +1,5 @@
 import { finds } from "./finds.js";
+import { createAnalytics } from "./analytics.js";
 import { ShiftRun } from "./simulation.js";
 import { Renderer } from "./renderer.js";
 import { CabinetAudio } from "./audio.js";
@@ -56,6 +57,7 @@ let run = null,
   practice = 0,
   wasActive = false,
   modalReturn = null;
+const analytics = createAnalytics(dialog, () => run);
 let renderReady = renderer.load();
 renderReady.catch(() => {}); // The Play button offers a retry if the network drops at boot.
 const btn = (label, action, primary = false) =>
@@ -132,6 +134,7 @@ function pocketFind(event) {
   if (!item || pocket.has(item.id)) return;
   pocket.add(item.id);
   keepFind(item.id);
+  analytics.found(item.id);
   const pager = $("#pocket-pager");
   pager.hidden = false;
   $(".control-key").hidden = true;
@@ -156,7 +159,9 @@ function pocketContents() {
           '">'
         : "";
       return (
-        '<details class="pocket-item ' +
+        '<details data-clue="' +
+        item.id +
+        '" class="pocket-item ' +
         item.kind +
         '"' +
         (index === 0 ? " open" : "") +
@@ -229,6 +234,15 @@ function report({ tag, title, copy, img, stats = "", actions }) {
 }
 function events(name, e = {}) {
   renderer.event(name, e);
+  if (
+    name === "chapter" ||
+    name === "leg" ||
+    name === "boss" ||
+    name === "intermission" ||
+    name === "survivalWave"
+  )
+    analytics.checkpoint();
+  if (name === "defeat" || name === "victory") analytics.checkpoint(name);
   if (name === "chapter") putPagerAway();
   if (name === "packing" || name === "exposed" || name === "victory")
     pocketFind(name);
@@ -389,7 +403,7 @@ function events(name, e = {}) {
     });
   }
 }
-async function start(ch = 0, mode = "campaign") {
+async function start(ch = 0, mode = "campaign", retry = false) {
   if (starting) return;
   starting = true;
   saveSurvival();
@@ -428,6 +442,7 @@ async function start(ch = 0, mode = "campaign") {
     expand(true);
   renderer.resize();
   resetInput();
+  analytics.checkpoint("restart");
   run = new ShiftRun({
     chapter: ch,
     mode,
@@ -435,6 +450,7 @@ async function start(ch = 0, mode = "campaign") {
     emit: events,
     seed: Number(location.hash.match(/^#seed=(\d+)$/)?.[1]) || Date.now(),
   });
+  analytics.start(retry);
   $("#cabinet-status").textContent =
     run.mode === "survival" ? "Survival live" : "Shift live";
   audio.play("start");
@@ -464,6 +480,7 @@ async function fullscreen() {
   }
 }
 function home() {
+  analytics.checkpoint("quit");
   putPagerAway();
   saveSurvival();
   paused = false;
@@ -484,6 +501,7 @@ function pause() {
   resetInput();
   acc = 0;
   if (paused) {
+    analytics.checkpoint();
     $("#cabinet-status").textContent = "Shift paused";
     report({
       tag: "Clock on hold",
@@ -595,6 +613,7 @@ function frame(now) {
       renderer.draw(run);
       hudTime -= dt;
       if (hudTime <= 0) {
+        analytics.progress();
         syncHud();
         hudTime = 0.08;
       }
@@ -798,9 +817,13 @@ function guide(tab = "Controls") {
           (media.matches ? " · system setting" : "") +
           '</label><label class="pref"><input id="muted" type="checkbox" ' +
           (save.muted ? "checked" : "") +
-          "> Mute sound and music</label>"
+          '> Mute sound and music</label><label class="pref"><input id="share-play" type="checkbox" ' +
+          (analytics.enabled ? "checked" : "") +
+          (analytics.available ? "" : " disabled") +
+          '> Share play statistics</label><p class="stats-help">A random browser ID helps us count visits, shift progress and time spent viewing clues over 90 days. Turn this off to stop sharing and clear the ID. Your saved game stays here.</p>'
         : ""),
   );
+  analytics.observePocket();
 }
 function records() {
   const list = save.scores.length
@@ -898,7 +921,7 @@ function credits() {
 const handlers = {
   play: () => start(),
   survival: () => start(0, "survival"),
-  retry: () => start(practice, run?.mode),
+  retry: () => start(practice, run?.mode, true),
   home,
   pause,
   mute,
@@ -913,6 +936,7 @@ const handlers = {
       $("#modal-screen").hidden = true;
       $("#cabinet-status").textContent = "Overtime live";
       run.overtime();
+      analytics.start();
       syncHud();
       $("#game").focus({ preventScroll: true });
     }
@@ -935,6 +959,10 @@ document.addEventListener("change", (e) => {
     writeSave(save);
   }
   if (e.target.id === "muted") mute();
+  if (e.target.id === "share-play") {
+    analytics.setEnabled(e.target.checked);
+    e.target.checked = analytics.enabled;
+  }
 });
 media.addEventListener("change", refresh);
 new ResizeObserver(() => {

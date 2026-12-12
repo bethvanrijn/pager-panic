@@ -1,0 +1,354 @@
+@font-face {
+  font-family: Barlow;
+  src: url("/fonts/barlow.woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Plex;
+  src: url("/fonts/mono.woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Arcade;
+  src: url("/fonts/arcade.woff2");
+}
+:root {
+  color-scheme: dark;
+  --gold: #ffbd64;
+  --mint: #83e3bb;
+  --muted: #beb6c3;
+  --line: #403946;
+  --mono: Plex, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #f7efdf;
+  background:
+    radial-gradient(#ffffff08 0.7px, transparent 0.9px) 0 0/5px 5px,
+    #121219;
+  font:
+    17px/1.45 Barlow,
+    system-ui,
+    sans-serif;
+}
+main {
+  max-width: 970px;
+  margin: auto;
+  padding: 24px 24px 48px;
+}
+header,
+header div,
+nav,
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--gold);
+  font: 14px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+img {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+nav {
+  gap: 4px;
+}
+nav a {
+  padding: 8px 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  text-decoration: none;
+  color: #f7efdf;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+nav a:hover {
+  border-color: var(--mint);
+}
+a[aria-current] {
+  background: var(--gold);
+  color: #241e26;
+  font-weight: 700;
+}
+h1 {
+  margin: 38px 0 4px;
+  font:
+    clamp(18px, 3vw, 30px)/1.4 Arcade,
+    monospace;
+}
+h2 {
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.1;
+  margin: 0;
+}
+section,
+footer {
+  margin-top: 38px;
+}
+p {
+  color: var(--muted);
+  margin: 8px 0 14px;
+}
+strong,
+.green {
+  color: var(--mint);
+}
+.stamp {
+  white-space: nowrap;
+}
+.red {
+  color: #ff979c;
+}
+aside {
+  color: var(--gold);
+  border-left: 3px solid;
+  padding: 7px 12px;
+  background: #322736;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 22px 0 0;
+}
+dl div,
+.panel {
+  background: #1d1c26;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+dl div {
+  padding: 15px;
+}
+dt,
+thead,
+.labels {
+  color: var(--muted);
+  text-transform: uppercase;
+  font: 500 12px/1.35 var(--mono);
+  letter-spacing: 0.05em;
+}
+dd {
+  font: 600 30px/1.5 var(--mono);
+  margin: 0;
+  color: var(--mint);
+}
+small,
+footer,
+.hint {
+  color: var(--muted);
+  font-size: 15px;
+}
+footer {
+  border-top: 1px solid var(--line);
+}
+.panel {
+  overflow: hidden;
+  font: 15px var(--mono);
+}
+.progress {
+  display: grid;
+  grid-template-columns: 33% 19% repeat(4, 12%);
+  padding: 13px 14px;
+  align-items: center;
+  text-align: right;
+}
+.progress span:first-child,
+th:first-child {
+  text-align: left;
+}
+summary span:first-child,
+tbody th {
+  font:
+    600 17px/1.35 Barlow,
+    sans-serif;
+}
+summary {
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:hover,
+summary:focus-visible,
+details[open] summary,
+tbody tr:hover {
+  background: #302c38;
+}
+summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+summary span:first-child::before {
+  content: "+";
+  font: 18px var(--mono);
+  color: var(--mint);
+  margin-right: 10px;
+}
+details[open] summary span:first-child::before {
+  content: "−";
+}
+details,
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+b {
+  font: 500 14px var(--mono);
+  color: var(--gold);
+  margin-right: 7px;
+}
+.breakdown {
+  background: #171620;
+  color: #d7d1d9;
+  padding: 6px 0;
+}
+.breakdown .progress {
+  padding-block: 6px;
+  font-size: 14px;
+}
+.breakdown span:first-child {
+  grid-column: 1/5;
+  padding-left: 26px;
+}
+meter {
+  width: 56%;
+  height: 12px;
+  margin-left: 6px;
+  vertical-align: middle;
+  background: transparent;
+  accent-color: var(--mint);
+}
+meter::-webkit-meter-bar {
+  background: #3a3644;
+  border: 0;
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--mint);
+}
+meter::-moz-meter-bar {
+  background: var(--mint);
+}
+table {
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 11px 14px;
+}
+thead th {
+  font-weight: 500;
+}
+td meter {
+  display: block;
+  margin: 1px 0 0 auto;
+  width: 68px;
+}
+tbody tr:nth-child(3n + 4) {
+  border-color: #766278;
+}
+@media (max-width: 740px) {
+  main {
+    padding: 12px 12px 32px;
+  }
+  header {
+    gap: 8px;
+    font-size: 13px;
+  }
+  dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  dl div {
+    padding: 10px;
+  }
+  h1 {
+    margin-top: 24px;
+  }
+  h2 img {
+    width: 36px;
+    height: 36px;
+  }
+  .progress {
+    padding: 12px 6px;
+    grid-template-columns: 30% 16% 12% 14% 16% 12%;
+  }
+  th,
+  td {
+    padding: 10px 6px;
+  }
+  .panel {
+    font-size: 13px;
+  }
+  summary span:first-child,
+  tbody th {
+    font-size: 15px;
+  }
+  thead,
+  .labels {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .extra {
+    display: none;
+  }
+  meter,
+  td meter {
+    display: block;
+    width: 90%;
+    margin: 0 0 0 auto;
+  }
+  .breakdown .progress {
+    font-size: 12px;
+  }
+  .breakdown span:first-child {
+    padding-left: 4px;
+  }
+}
+@media (max-width: 510px) {
+  th,
+  td {
+    padding: 9px 4px;
+  }
+  .progress {
+    padding: 10px 4px;
+  }
+  thead,
+  .labels {
+    font-size: clamp(8px, 2.6vw, 11px);
+  }
+  summary span:first-child,
+  tbody th {
+    font-size: 14px;
+  }
+  summary span:first-child::before {
+    margin-right: 4px;
+    font-size: 14px;
+  }
+  b {
+    font-size: 11px;
+    margin-right: 2px;
+  }
+  tbody th b {
+    display: block;
+  }
+  td meter {
+    width: 42px;
+  }
+  small {
+    font-size: 14px;
+  }
+}

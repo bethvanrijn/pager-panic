@@ -1,4 +1,8 @@
 // Texts inside recovered objects. The order in Nell's pocket is the order she found them.
+export function readingSeconds(item) {
+  return Math.max(8, Math.ceil(item.text.split(/\s+/).length / 5));
+}
+
 export const finds = [
   {
     id: "ten-past",

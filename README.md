@@ -33,7 +33,7 @@ npm run build
 npm run preview
 ```
 
-Vite builds a static site in `dist/`. Production uses the Vercel project `pager-panic` in Beth Van Rijn's personal workspace. Releases use the CLI from the project root.
+Vite builds the playable cabinet in `dist/`. Two Vercel functions handle optional play statistics. The game runs independently of both. Production uses the Vercel project `pager-panic` in Beth Van Rijn's personal workspace. Releases use the CLI from the project root.
 
 ```sh
 vercel deploy --prod --scope beth-van-rijn
@@ -43,6 +43,16 @@ node scripts/survival-check.mjs https://pager-panic.bethbot.dev
 node scripts/pocket-check.mjs https://pager-panic.bethbot.dev
 ```
 
+## Private shift report
+
+[Open the shift report](https://pager-panic-beth-van-rijn.vercel.app/stats) with the team’s Vercel sign-in. Choose 7, 30 or 90 UTC days and open a shift to see deaths and exits by leg and boss. The campaign includes starts from Shift 1. Later direct starts, Overtime and Survival have separate counts. Active play time excludes films, reading and pauses. Idle runs count as exits after 30 minutes and can resume.
+
+Each discovery counts once per browser and clue. Viewing requires at least a second with an expanded page on screen in a focused tab. The most visible expanded page earns time. A likely read requires both ends of the text to appear and enough time in one opening for five words per second. This estimate can miss fast readers or include an unattended page. Existing saves can generate views without new discoveries.
+
+**Field guide → Controls → Share play statistics** clears the random browser ID when turned off. Global Privacy Control and Do Not Track also suppress collection. A fresh browser or reset storage can count as another visitor. The collector stores browser and attempt IDs, progress, coarse durations, timestamps and clue IDs. It does not store IPs, names, clue text or session recordings. A visit prunes data older than the 90-day reporting window. Scores, achievements and unlocked shifts stay local.
+
+Only the production project needs `DATABASE_URL`, linked to the dedicated Neon database. Initialize a fresh database with `npm run analytics:init` in that environment. Keep Vercel Authentication enabled for the team alias. The report handler refuses both public game domains, serves aggregates only and disables caching. Confirm that logged-out requests to the team link require authentication after any domain or protection change.
+
 ## Playtest
 
 Start the development server and run the browser suite in a second terminal. Set `CHROMIUM_PATH` if Chromium is installed somewhere other than `/usr/bin/chromium`.
@@ -50,6 +60,8 @@ Start the development server and run the browser suite in a second terminal. Set
 ```sh
 npm run dev -- --host 127.0.0.1 --port 4287 --strictPort
 npm run playtest
+node scripts/analytics-check.mjs
+PHONE=1 node scripts/analytics-check.mjs
 npm test
 npm run balance
 ```
