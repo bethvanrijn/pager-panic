@@ -631,6 +631,27 @@ for name, draw_frame in [
     ("chime", bellhop),
 ]:
     sprites[name] = [draw_frame(f) for f in range(4)]
+# A scrap of masking tape, torn across a drawing in blue pencil.
+tag, d = surface(24)
+poly(
+    d,
+    [(2, 5), (19, 2), (22, 4), (21, 18), (17, 18), (16, 20), (2, 21), (3, 17)],
+    "#e8d7b1",
+)
+blue_pencil = "#405783"
+d.ellipse((10, 9, 14, 14), fill=blue_pencil)
+for points in [
+    [(11, 11), (8, 9), (7, 6)],
+    [(11, 12), (7, 11), (5, 12)],
+    [(11, 13), (8, 15), (7, 18)],
+    [(13, 10), (15, 7), (16, 6)],
+    [(13, 11), (17, 9), (19, 9)],
+    [(14, 12), (17, 12), (18, 15)],
+    [(12, 14), (14, 15), (15, 17)],
+]:
+    line(d, points, blue_pencil)
+sprites["pencil-tag"] = [tag] * 4
+tag.save(out / "pencil-tag.png")
 w = 384
 h = sum(frames[0].height for frames in sprites.values())
 atlas = Image.new("RGBA", (w, h))

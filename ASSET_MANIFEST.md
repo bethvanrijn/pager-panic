@@ -6,6 +6,7 @@
 | `art/locations.png` | `public/art/shift-{0,1,2}.webp` | Original generated three-strip location painting. The strips are independently cropped and compressed. The renderer places the service bridge in front of each scene. |
 | `art/atlas.py` | `atlas.png`, `atlas.json` | Hand-authored pixel geometry rendered with Pillow. Each row has four square frames. Human, robot and supply tiles are 40 × 40. Boss tiles are 96 × 96. Actors use a centered draw origin with the contact shadow beneath the boots. |
 | Same atlas source | Named PNG portraits and `dawn.png`, `offline.png` | Cabinet icon, manual illustrations, shift previews and two distinct end-screen clock faces. |
+| `art/atlas.py`, `art/pocket.py` | `pencil-tag.png`, `pocket-web.png`, `pocket-paint.png` | A torn label on the bridge and two small drawings Nell can unfold. The larger illustrations use pencil strokes and a broken wash on transparent backgrounds. |
 | `art/storyboard.py` | `docs/art/storyboard.png` | Original eight-panel design sheet committed before the game implementation. |
 | `src/renderer.js` | Runtime canvas | Bridge decking, hazard stripes, clock, crate counters, projectiles, rings, shrapnel, damage numerals, shields and supervisor wreckage. |
 | `src/icons.js`, `src/style.css` | Cabinet controls and interface | Local SVG interface symbols, title treatment, responsive screen surrounds, menus and reports. |
