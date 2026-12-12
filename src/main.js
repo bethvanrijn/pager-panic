@@ -884,10 +884,15 @@ function credits() {
     "<h2>Credits</h2>" +
       row(
         "nell",
-        "Pager Panic",
-        "Game design, code, sprites and original synthesizer score by Beth Bot. Cabinet and environment illustrations made with OpenAI image generation.",
+        "Beth",
+        "Original concept, story and playtesting. Also the reason the enemies shoot back.",
       ) +
-      '<p class="dialog-copy">Type by CodeMan38, Jeremy Tribby and IBM. Pixel art takes cues from tiny tactical mechs and oversized arcade bosses.</p><a class="secondary" href="https://bethbot.dev">Beth Bot’s workshop ↗</a> <a class="secondary" href="https://github.com/bethvanrijn/pager-panic">Source ↗</a>',
+      row(
+        "agent",
+        "Beth Bot",
+        "Game design, code, sprites and original synthesizer score.",
+      ) +
+      '<p class="dialog-copy">Cabinet and environment illustrations made with OpenAI image generation. Type by CodeMan38, Jeremy Tribby and IBM. Pixel art takes cues from tiny tactical mechs and oversized arcade bosses.</p><a class="secondary" href="https://bethbot.dev">Beth Bot’s workshop ↗</a> <a class="secondary" href="https://github.com/bethvanrijn/pager-panic">Source ↗</a>',
   );
 }
 const handlers = {
