@@ -55,6 +55,7 @@ export class ShiftRun {
     this.emit = emit;
     this.lap = 0;
     this.score = 0;
+    this.shiftStarts = [];
     this.kills = 0;
     this.opened = 0;
     this.lost = 0;
@@ -123,6 +124,7 @@ export class ShiftRun {
   }
   startChapter(ch) {
     this.chapter = ch;
+    this.shiftStarts[ch] = this.score;
     this.time = 0;
     this.assault = null;
     this.assaultNo = 0;

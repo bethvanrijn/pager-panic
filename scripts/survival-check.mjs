@@ -39,6 +39,8 @@ try {
     .first()
     .waitFor({ timeout: 45000 });
   await p.locator(".hud button").tap();
+  assert.equal(await p.locator("#pocket-pager").isVisible(), false);
+  assert.equal(await p.locator('[data-action="pocket"]:visible').count(), 0);
   const label = await p.locator("#shift-name").textContent();
   await p.waitForTimeout(350);
   assert.equal(await p.locator("#shift-name").textContent(), label);
@@ -65,7 +67,25 @@ try {
   assert.equal(saved.scores.length, 0);
   await p.getByRole("button", { name: "Retry survival" }).tap();
   await p.getByText("Survival · Wave 1", { exact: true }).first().waitFor();
+  // A campaign find must stay on the device and out of Survival's UI.
+  await p.evaluate(() =>
+    localStorage.setItem("pager-panic.pocket.v1.ten-past", String(Date.now())),
+  );
   await p.reload();
+  await p.getByRole("button", { name: "Survival", exact: true }).tap();
+  await p.locator(".hud button").tap();
+  assert.equal(await p.locator('[data-action="pocket"]:visible').count(), 0);
+  await p.locator('.rail-tools [data-action="guide"]').tap();
+  assert.equal(await p.locator('[data-tab="Pocket"]').count(), 0);
+  await p.locator("#close-dialog").tap();
+  await p.getByRole("button", { name: "Cabinet", exact: true }).tap();
+  await p
+    .getByRole("button", { name: "Field guide", exact: true })
+    .first()
+    .tap();
+  await p.getByRole("button", { name: "Pocket", exact: true }).tap();
+  assert.equal(await p.locator(".pocket-item").count(), 1);
+  await p.locator("#close-dialog").tap();
   await p.getByRole("button", { name: "Records", exact: true }).tap();
   await p.getByRole("heading", { name: "Longest survival" }).waitFor();
   assert.ok(

@@ -1,5 +1,7 @@
 import { finds } from "./finds.js";
 import { createAnalytics } from "./analytics.js";
+import { ScoreTape, entries } from "./score-tape.js";
+import { mountScores } from "./scoreboard.js";
 import { ShiftRun } from "./simulation.js";
 import { Renderer } from "./renderer.js";
 import { CabinetAudio } from "./audio.js";
@@ -47,6 +49,8 @@ const sound = $("#sound"),
   dialog = $("#dialog"),
   media = matchMedia("(prefers-reduced-motion: reduce)");
 let run = null,
+  tape = null,
+  lastScore = null,
   paused = false,
   starting = false,
   toastTime = 0,
@@ -205,6 +209,20 @@ function saveSurvival() {
   return true;
 }
 window.addEventListener("pagehide", saveSurvival);
+function saveShiftBests() {
+  if (run?.mode !== "campaign" || run.lap) return;
+  let changed = false;
+  for (const row of entries(run)) {
+    if (!row.board.startsWith("shift-")) continue;
+    const i = Number(row.board.slice(6)) - 1;
+    if ((save.shiftBests[i] || 0) < row.score) {
+      save.shiftBests[i] = row.score;
+      changed = true;
+    }
+  }
+  if (changed) writeSave(save);
+}
+window.addEventListener("pagehide", saveShiftBests);
 function storeResult(won) {
   const label =
     (run.lap
@@ -228,7 +246,13 @@ function report({ tag, title, copy, img, stats = "", actions }) {
   $("#result-image").src = "/art/" + img + ".png";
   $("#result-stats").innerHTML = stats;
   $("#result-actions").innerHTML =
-    actions + (pocket.size ? btn("Nell’s pocket", "pocket") : "");
+    actions +
+    (run?.score && (run.mode === "survival" || !run.lap)
+      ? btn("High scores", "records")
+      : "") +
+    (run?.mode !== "survival" && pocket.size
+      ? btn("Nell’s pocket", "pocket")
+      : "");
   $("#modal-screen").hidden = false;
   $("#result-actions button")?.focus({ preventScroll: true });
 }
@@ -248,6 +272,7 @@ function events(name, e = {}) {
     pocketFind(name);
   if (name === "leg" && e.index === 1) pocketFind("route");
   if (name === "intermission") {
+    saveShiftBests();
     resetInput();
     save.unlocked = Math.max(save.unlocked, e.chapter + 1);
     writeSave(save);
@@ -344,6 +369,7 @@ function events(name, e = {}) {
   }
   if (name === "hurt") audio.play("hurt");
   if (name === "defeat" || name === "victory") {
+    saveShiftBests();
     const win = name === "victory";
     if (win) badge("win");
     if (run.mode === "survival") {
@@ -407,6 +433,7 @@ async function start(ch = 0, mode = "campaign", retry = false) {
   if (starting) return;
   starting = true;
   saveSurvival();
+  saveShiftBests();
   closeFilm();
   audio.unlock();
   try {
@@ -443,12 +470,17 @@ async function start(ch = 0, mode = "campaign", retry = false) {
   renderer.resize();
   resetInput();
   analytics.checkpoint("restart");
-  run = new ShiftRun({
+  const options = {
     chapter: ch,
     mode,
+    seed: Number(location.hash.match(/^#seed=(\d+)$/)?.[1]) || Date.now(),
+  };
+  tape = new ScoreTape(options);
+  lastScore = null;
+  run = new ShiftRun({
+    ...options,
     story: true,
     emit: events,
-    seed: Number(location.hash.match(/^#seed=(\d+)$/)?.[1]) || Date.now(),
   });
   analytics.start(retry);
   $("#cabinet-status").textContent =
@@ -481,6 +513,9 @@ async function fullscreen() {
 }
 function home() {
   analytics.checkpoint("quit");
+  saveShiftBests();
+  if (run && tape) lastScore = tape.snapshot(run);
+  tape = null;
   putPagerAway();
   saveSurvival();
   paused = false;
@@ -605,6 +640,7 @@ function frame(now) {
     if (["playing", "clear"].includes(run.phase)) {
       acc += dt;
       while (acc >= 1 / 60) {
+        tape?.capture(run);
         run.tick(1 / 60);
         acc -= 1 / 60;
       }
@@ -703,7 +739,9 @@ const row = (img, title, desc) =>
   desc +
   "</p></div></div>";
 function guide(tab = "Controls") {
-  const tabs = ["Controls", "Threats", "Upgrades", "Pocket"];
+  const tabs = ["Controls", "Threats", "Upgrades"];
+  if (run?.mode !== "survival") tabs.push("Pocket");
+  if (!tabs.includes(tab)) tab = "Controls";
   let body = "";
   if (tab === "Pocket") body = pocketContents();
   if (tab === "Controls")
@@ -825,7 +863,20 @@ function guide(tab = "Controls") {
   );
   analytics.observePocket();
 }
-function records() {
+function records(board) {
+  const candidate = run && tape ? tape.snapshot(run) : lastScore;
+  const shiftsList = shifts
+    .map(
+      (s, i) =>
+        '<div class="record-row"><span>0' +
+        (i + 1) +
+        " · " +
+        esc(s.name) +
+        "</span><b>" +
+        (save.shiftBests[i] ? fmt(save.shiftBests[i]) : "—") +
+        "</b></div>",
+    )
+    .join("");
   const list = save.scores.length
     ? save.scores
         .map(
@@ -841,9 +892,12 @@ function records() {
         .join("")
     : '<p class="dialog-copy">Finish a shift to post the first score on this device.</p>';
   openDialog(
-    "Local memory",
-    "<h2>Cabinet records</h2>" +
+    "Nightshift Arcade",
+    '<section id="scoreboard"></section><h2 class="local-title">Cabinet records</h2>' +
+      '<p class="local-label">On this device</p>' +
       list +
+      "<h3>Shift bests</h3>" +
+      shiftsList +
       "<h3>Longest survival</h3>" +
       (save.survival
         ? '<div class="record-row"><span>Wave ' +
@@ -868,6 +922,8 @@ function records() {
         .join("") +
       "</div>",
   );
+  dialog.scrollTop = 0;
+  mountScores($("#scoreboard"), candidate, board);
 }
 function chapter(i) {
   const s = shifts[i],
@@ -935,6 +991,8 @@ const handlers = {
       audio.unlock();
       $("#modal-screen").hidden = true;
       $("#cabinet-status").textContent = "Overtime live";
+      lastScore = tape?.snapshot(run);
+      tape = null;
       run.overtime();
       analytics.start();
       syncHud();
@@ -971,7 +1029,11 @@ new ResizeObserver(() => {
 }).observe($("#screen"));
 mountIcons();
 refresh();
-if (!readIntroOutcome()) showFilm(true);
+const scoresLink = location.hash.match(
+  /^#scores(?:\/(survival(?:-time)?|shift-[1-5]|campaign))?$/,
+);
+if (scoresLink) records(scoresLink[1]);
+else if (!readIntroOutcome()) showFilm(true);
 scheduleFrame(frame);
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("playtest"))
   window.cabinetTest = {

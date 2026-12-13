@@ -22,6 +22,18 @@ Watch the packing labels. When Nell pockets something, tap its line on the cabin
 
 **Survival** is available on the title screen from the first visit. Start with a five-person crew, face a harder wave every 20 seconds and carry your build through repeated supervisor fights. The watch ends when the clock goes offline or you leave. Records tracks your longest survival time, wave and score separately from the campaign.
 
+## High scores
+
+[Campaign](https://pager-panic.bethbot.dev/#scores) · [Shifts](https://pager-panic.bethbot.dev/#scores/shift-1) · [Survival points](https://pager-panic.bethbot.dev/#scores/survival) · [Survival time](https://pager-panic.bethbot.dev/#scores/survival-time)
+
+Open **Records** or tap the trophy. Each board has two pages of ten entries. Your own rank stays visible outside the top 20. Open **High scores** from pause or the result screen, enter three letters and press **Post score**. You can edit the initials and post the same run again. Returning to the cabinet keeps the run available until a new run or page reload.
+
+A Shift 1 start posts a campaign total and the points earned separately in each shift visited. Direct starts in later shifts only qualify for individual shift boards. Overtime stays local. Survival ranks points and duration separately, using the other measure to break ties. Survival never awards clues. Campaign finds stay in Nell’s pocket at the cabinet.
+
+Posting is optional and separate from play statistics. A browser generates a private random key on its first submission. Public boards show initials, scores and ranks, plus Survival time and wave. One browser keeps one best per board. Clearing storage loses access to those entries. Previous local records stay local.
+
+The score service replays fixed-step steering changes against the game simulation and calculates all scores itself. It stores a hash of the separate key and the best results, discarding the moves. This checks that a run is possible. It cannot establish who played it or rule out automation. Verification supports up to one hour of active play and 100,000 steering changes per submission. Longer runs continue locally.
+
 ## Run the cabinet
 
 Use Node 24 LTS or later with npm.
@@ -33,11 +45,12 @@ npm run build
 npm run preview
 ```
 
-Vite builds the playable cabinet in `dist/`. Two Vercel functions handle optional play statistics. The game runs independently of both. Production uses the Vercel project `pager-panic` in Beth Van Rijn's personal workspace. Releases use the CLI from the project root.
+Vite builds the playable cabinet in `dist/`. Vercel functions handle optional play statistics and world scores. The game runs independently of these services. Production uses the Vercel project `pager-panic` in Beth Van Rijn's personal workspace. Releases use the CLI from the project root.
 
 ```sh
 vercel deploy --prod --scope beth-van-rijn
 node scripts/production-check.mjs https://pager-panic.bethbot.dev
+node scripts/boards-check.mjs https://pager-panic.bethbot.dev
 node scripts/hd-check.mjs https://pager-panic.bethbot.dev
 node scripts/survival-check.mjs https://pager-panic.bethbot.dev
 node scripts/pocket-check.mjs https://pager-panic.bethbot.dev
@@ -79,6 +92,7 @@ The campaign pilot reads the visible game state in a development session and mov
 | `src/renderer.js` | Projection, cached terrain, atlas animation, effects and hit feedback |
 | `src/input.js`, `src/audio.js` | Keyboard, pointer, touch and the synthesized score |
 | `src/storage.js`, `src/main.js` | Local records, screens, preferences, cabinet controls and the frame loop |
+| `src/scoreboard.js`, `src/score-tape.js`, `leaderboard/verify.js`, `api/scores.js` | World boards, replay validation and per-browser personal bests |
 | `art/`, `public/art/` | Original illustration masters, sprite authoring sources and runtime media |
 
 The [creative direction](GAME_DESIGN.md), [eight-frame storyboard](STORYBOARD.md), [art bible](ART_DIRECTION.md), [asset credits](ASSET_MANIFEST.md) and [balancing notes](BALANCING.md) follow the decisions from first sketch to release.

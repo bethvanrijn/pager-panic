@@ -8,6 +8,7 @@ const defaults = {
   quiet: false,
   badges: [],
   scores: [],
+  shiftBests: [],
   survival: null,
 };
 export function readSave() {
@@ -24,6 +25,10 @@ export function readSave() {
       ),
       muted: v.muted === true,
       quiet: v.quiet === true,
+      shiftBests: shifts.map((_, i) => {
+        const n = v.shiftBests?.[i];
+        return Number.isSafeInteger(n) && n > 0 ? n : 0;
+      }),
       badges: Array.isArray(v.badges)
         ? v.badges.filter((x) => typeof x === "string")
         : [],
@@ -44,7 +49,7 @@ export function readSave() {
         : [],
     };
   } catch {
-    return { ...defaults, badges: [], scores: [] };
+    return { ...defaults, badges: [], scores: [], shiftBests: [] };
   }
 }
 export function writeSave(save) {
