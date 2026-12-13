@@ -190,39 +190,44 @@ function badge(id) {
     writeSave(save);
   }
 }
-function saveSurvival() {
+function saveSurvival(target = save) {
   if (run?.mode !== "survival" || run.elapsed < 1) return false;
   const record = {
     seconds: Math.floor(run.elapsed),
     wave: run.survivalWave,
     score: run.score,
   };
-  const best = save.survival;
+  const best = target.survival;
   if (
     best &&
     (best.seconds > record.seconds ||
       (best.seconds === record.seconds && best.score >= record.score))
   )
     return false;
-  save.survival = record;
-  writeSave(save);
+  target.survival = record;
+  writeSave(target);
   return true;
 }
-window.addEventListener("pagehide", saveSurvival);
-function saveShiftBests() {
+function saveShiftBests(target = save) {
   if (run?.mode !== "campaign" || run.lap) return;
   let changed = false;
   for (const row of entries(run)) {
     if (!row.board.startsWith("shift-")) continue;
     const i = Number(row.board.slice(6)) - 1;
-    if ((save.shiftBests[i] || 0) < row.score) {
-      save.shiftBests[i] = row.score;
+    if ((target.shiftBests[i] || 0) < row.score) {
+      target.shiftBests[i] = row.score;
       changed = true;
     }
   }
-  if (changed) writeSave(save);
+  if (changed) writeSave(target);
 }
-window.addEventListener("pagehide", saveShiftBests);
+window.addEventListener("pagehide", () => {
+  if (!run) return;
+  // Another cabinet tab may have earned unlocks since this run began.
+  const latest = readSave();
+  saveShiftBests(latest);
+  saveSurvival(latest);
+});
 function storeResult(won) {
   const label =
     (run.lap

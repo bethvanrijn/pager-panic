@@ -97,6 +97,14 @@ try {
       await p.reload();
       assert.match(await p.locator("#unlocked").innerText(), /04 \/ 05/);
       assert.equal(await p.locator("#hiscore").innerText(), "098765");
+      assert.ok(
+        await p.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("pager-panic.cabinet.v1"))
+              .shiftBests[0] > 0,
+        ),
+        "Keep this tab's shift score alongside the newer campaign save",
+      );
       await p.locator('[data-chapter="3"]').click();
       await p.getByRole("button", { name: "Start this shift" }).click();
       await p.waitForFunction(
