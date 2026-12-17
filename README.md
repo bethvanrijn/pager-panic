@@ -45,7 +45,9 @@ npm run build
 npm run preview
 ```
 
-Vite builds the playable cabinet in `dist/`. Vercel functions handle optional play statistics and world scores. The game runs independently of these services. Production uses the Vercel project `pager-panic` in Beth Van Rijn's personal workspace. Releases use the CLI from the project root.
+Vite binds development and preview to `127.0.0.1` by default. Keep both local. For remote playtests, share a deployed build of `dist/`. Preview applies the production security headers, including the same-origin content policy and framing restrictions.
+
+Vercel functions handle optional play statistics and world scores. The game runs independently of these services. Production uses the Vercel project `pager-panic` in Beth Van Rijn's personal workspace. Releases use the CLI from the project root.
 
 ```sh
 vercel deploy --prod --scope beth-van-rijn
@@ -71,13 +73,16 @@ Only the production project needs `DATABASE_URL`, linked to the dedicated Neon d
 Start the development server and run the browser suite in a second terminal. Set `CHROMIUM_PATH` if Chromium is installed somewhere other than `/usr/bin/chromium`.
 
 ```sh
-npm run dev -- --host 127.0.0.1 --port 4287 --strictPort
+npm run dev -- --port 4287 --strictPort
 npm run playtest
 node scripts/analytics-check.mjs
 PHONE=1 node scripts/analytics-check.mjs
 npm test
+npm audit --include=dev
 npm run balance
 ```
+
+After `npm run build`, run `npm run preview` and use `node scripts/post-check.mjs` in a second terminal. This check plays a real round, rejects malformed board data and verifies the replay against a simulated leaderboard on the local preview server. It never posts a public score.
 
 The campaign pilot reads the visible game state in a development session and moves through browser mouse events. It advances the display clock for repeatable tests. The production smoke test uses the public UI, ordinary frame timing and fresh browser storage. A synthetic high-population fixture is measured separately. Screenshots and observations are written to `test-results/`. Selected captures are preserved in [the gallery](docs/PLAYTEST.md).
 

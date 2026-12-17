@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { readJson } from "../server/json.js";
 import { shifts } from "../src/content.js";
 import { finds, readingSeconds } from "../src/finds.js";
 
@@ -91,17 +92,9 @@ export default async function play(req, res) {
     return res.status(403).end();
   if (req.headers["sec-gpc"] === "1" || req.headers.dnt === "1")
     return res.status(204).end();
-  if (Number(req.headers["content-length"]) > 1024)
-    return res.status(413).end();
-  if (req.headers["content-type"]?.split(";")[0] !== "application/json")
-    return res.status(415).end();
-  let event;
-  try {
-    event = req.body;
-    if (!validEvent(event)) return res.status(400).end();
-  } catch {
-    return res.status(400).end();
-  }
+  const { status, body: event } = await readJson(req, 1024);
+  if (status) return res.status(status).end();
+  if (!validEvent(event)) return res.status(400).end();
   try {
     await record(neon(process.env.DATABASE_URL), event);
     res.status(204).end();

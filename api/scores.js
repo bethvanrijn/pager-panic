@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { readJson } from "../server/json.js";
 import { verify } from "../leaderboard/verify.js";
 
 const browserKey =
@@ -54,20 +55,14 @@ export default async function scores(req, res) {
   let initials, rows;
   if (req.method === "POST") {
     if (req.headers.origin !== "https://" + host) return res.status(403).end();
-    if (req.headers["content-type"]?.split(";")[0] !== "application/json")
-      return res.status(415).end();
-    if (Number(req.headers["content-length"]) > 3500000)
-      return res.status(413).end();
+    if (!player) return res.status(400).end();
+    const { status, body } = await readJson(req, 3_500_000);
+    if (status) return res.status(status).end();
+    initials = body?.initials;
+    if (typeof initials !== "string" || !/^[A-Z]{3}$/.test(initials))
+      return res.status(400).end();
     try {
-      const body = req.body;
-      initials = body?.initials;
-      if (
-        !player ||
-        typeof initials !== "string" ||
-        !/^[A-Z]{3}$/.test(initials)
-      )
-        return res.status(400).end();
-      rows = verify(body?.proof);
+      rows = verify(body.proof);
       if (!rows?.length) return res.status(422).end();
     } catch {
       return res.status(400).end();

@@ -28,6 +28,8 @@ export function createAnalytics(dialog, getRun) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body,
+      mode: "same-origin",
+      redirect: "error",
       credentials: "omit",
       referrerPolicy: "strict-origin",
       keepalive: true,

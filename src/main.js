@@ -96,16 +96,16 @@ function refresh() {
       (s, i) =>
         '<button class="shift-card ' +
         (i <= save.unlocked ? "available" : "") +
-        '" style="--scene:url(/art/shift-' +
-        i +
-        '.webp)" data-chapter="' +
+        '" data-chapter="' +
         i +
         '" aria-label="Shift ' +
         (i + 1) +
         ", " +
         s.name +
         (i <= save.unlocked ? ", available" : ", locked") +
-        '"><span><small>SHIFT 0' +
+        '"><img alt="" src="/art/shift-' +
+        i +
+        '.webp"><span><small>SHIFT 0' +
         (i + 1) +
         "</small><b>" +
         s.name +

@@ -29,6 +29,25 @@ function identify() {
   }
   return sessionKey;
 }
+// Only interpolate typed board fields into the table, including the
+// player's rank outside the top 20.
+function validRow(row) {
+  return (
+    typeof row?.board === "string" &&
+    typeof row.mine === "boolean" &&
+    typeof row.initials === "string" &&
+    /^[A-Z]{3}$/.test(row.initials) &&
+    Number.isSafeInteger(row.rank) &&
+    row.rank > 0 &&
+    Number.isSafeInteger(row.score) &&
+    row.score > 0 &&
+    Number.isSafeInteger(row.seconds) &&
+    row.seconds >= 0 &&
+    Number.isSafeInteger(row.wave) &&
+    row.wave >= 0
+  );
+}
+
 async function request(body) {
   const key = body ? identify() : sessionKey || local(keyName);
   const headers = key ? { "X-Arcade-Key": key } : {};
@@ -36,6 +55,8 @@ async function request(body) {
   const response = await fetch("/api/scores", {
     method: body ? "POST" : "GET",
     headers,
+    mode: "same-origin",
+    redirect: "error",
     credentials: "omit",
     cache: "no-store",
     referrerPolicy: "strict-origin",
@@ -45,7 +66,8 @@ async function request(body) {
   if (response.status === 422) throw new Error("replay");
   if (!response.ok) throw new Error("connection");
   const scores = await response.json();
-  if (!Array.isArray(scores)) throw new Error("connection");
+  if (!Array.isArray(scores) || !scores.every(validRow))
+    throw new Error("connection");
   return scores;
 }
 
@@ -153,7 +175,7 @@ export function mountScores(root, candidate, board) {
         ? `<td class="wave-cell">W${wave}</td><td>${timed ? points(score) : clock(seconds)}</td>`
         : "";
       return `<tr class="${row.mine ? "is-mine" : ""}"><td>${two(rank)}</td>
-        <th scope="row">${letters(initials)}${row.mine ? "<small>YOU</small>" : ""}</th>${values}
+        <th scope="row">${initials}${row.mine ? "<small>YOU</small>" : ""}</th>${values}
         <td>${timed ? clock(seconds) : points(score)}</td></tr>`;
     };
     const visible = board.filter(

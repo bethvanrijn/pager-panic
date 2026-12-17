@@ -1,4 +1,6 @@
 .git
+.env*
+.ruff_cache
 dist
 node_modules
 docs

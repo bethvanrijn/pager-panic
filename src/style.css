@@ -465,14 +465,13 @@ kbd {
   padding: 19px 18px;
   background: #27242f;
 }
-.shift-card:before {
-  content: "";
+.shift-card > img {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background-image: var(--scene);
-  background-size: cover;
-  background-position: center;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   opacity: 0.95;
 }
 .shift-card:after {

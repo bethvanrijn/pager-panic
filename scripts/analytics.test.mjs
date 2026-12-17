@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Readable } from "node:stream";
 import { finds, readingSeconds } from "../src/finds.js";
 import { shifts } from "../src/content.js";
 import play, { validEvent } from "../api/play.js";
@@ -171,21 +172,34 @@ test("the dashboard has an empty state, bounded periods and all fifteen clues", 
   for (const clue of finds) assert.ok(page.includes(clue.title));
 });
 
-async function status(handler, method, headers) {
+async function status(handler, method, headers, chunks = []) {
   let code;
-  await handler(
-    { method, headers, body: { type: "visit", visitor } },
-    {
-      setHeader() {},
-      status(value) {
-        code = value;
-        return this;
-      },
-      end() {},
+  const req = Readable.from(chunks);
+  req.method = method;
+  req.headers = headers;
+  await handler(req, {
+    setHeader() {},
+    status(value) {
+      code = value;
+      return this;
     },
-  );
+    end() {},
+  });
   return code;
 }
+test("collector caps actual bytes before parsing even without a length header", async () => {
+  const headers = {
+    host: "pager-panic.bethbot.dev",
+    origin: "https://pager-panic.bethbot.dev",
+    "content-type": "application/json",
+  };
+  const chunks = [Buffer.alloc(1023, " "), Buffer.from("{}")];
+  assert.equal(await status(play, "POST", headers, chunks), 413);
+  assert.equal(
+    await status(play, "POST", { ...headers, "content-length": "2" }, chunks),
+    413,
+  );
+});
 test("public hosts cannot serve the report, and the collector honors privacy signals and origin", async () => {
   for (const host of ["pager-panic.bethbot.dev", "pager-panic.vercel.app"]) {
     const headers = {

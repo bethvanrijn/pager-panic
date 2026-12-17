@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Readable } from "node:stream";
 import { ShiftRun } from "../src/simulation.js";
 import { ScoreTape, entries, maxFrames } from "../src/score-tape.js";
 import { verify } from "../leaderboard/verify.js";
@@ -86,25 +87,23 @@ test("only explicit posts with a separate key and three initials can submit", as
   };
   const send = async (initials, overrides = {}) => {
     let value;
-    await scores(
-      {
-        method: "POST",
-        headers: { ...headers, ...overrides },
-        body: { initials },
+    const req = Readable.from([Buffer.from(JSON.stringify({ initials }))]);
+    req.method = "POST";
+    req.headers = { ...headers, ...overrides };
+    await scores(req, {
+      setHeader() {},
+      status(n) {
+        value = n;
+        return this;
       },
-      {
-        setHeader() {},
-        status(n) {
-          value = n;
-          return this;
-        },
-        end() {},
-      },
-    );
+      end() {},
+    });
     return value;
   };
   assert.equal(await send("CAB", { origin: "https://example.org" }), 403);
   assert.equal(await send("CAB", { "x-arcade-key": "" }), 400);
+  assert.equal(await send("A".repeat(3_500_000)), 413);
+  assert.equal(await send("CAB", { "content-type": "text/plain" }), 415);
   for (const s of ["ABCDEF", "<x>", "", null, "A 1", ["BOB"]])
     assert.equal(await send(s), 400);
   assert.equal(await send("CAB"), 422);
